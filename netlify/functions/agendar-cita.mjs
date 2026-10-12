@@ -1,5 +1,8 @@
 import postgres from "postgres";
 import { verificarToken } from "./utils/auth.mjs";
+import { parsearFechaHora, aMinutosAbsolutos, minutosDesdeTexto } from "./utils/fechas.mjs";
+import { formatoTitulo } from "./utils/formatoTitulo.mjs";
+import { limpiarTelefono, telefonoValido } from "./utils/telefono.mjs";
 
 const sql = postgres(process.env.NETLIFY_DB_URL);
 
@@ -11,25 +14,51 @@ export default async (req) => {
 
   try {
     const datos = await req.json();
-    const { nombre, servicio, fechaInicio, tiempo, costo, estadoPago, solicitudId } = datos;
+    const { nombre, telefono, servicio, fechaInicio, tiempo, costo, estadoPago, solicitudId } = datos;
 
     if (!nombre || !servicio || !fechaInicio || !tiempo || !costo) {
       return new Response(JSON.stringify({ exito: false, mensaje: "Faltan campos requeridos." }), { status: 400, headers: { "Content-Type": "application/json" } });
     }
 
-    const inicioNuevo = new Date(fechaInicio);
-    const finNuevo = new Date(inicioNuevo.getTime() + Number(tiempo) * 3600000);
+    const nombreNormalizado = formatoTitulo(nombre);
+    if (nombreNormalizado.trim().length < 2) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "El nombre del cliente debe tener al menos 2 caracteres." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }
+    if (nombreNormalizado.trim().length > 60) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "El nombre del cliente no puede tener más de 60 caracteres." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (!telefonoValido(telefono)) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "El teléfono ingresado no parece válido." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }
+
+    const [servicioValido] = await sql`SELECT id FROM servicios WHERE negocio_id = ${sesion.negocio_id} AND nombre = ${servicio} AND activo = true`;
+    if (!servicioValido) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "El servicio seleccionado no es válido." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }    
+
+    if (Number(tiempo) <= 0 || Number(tiempo) > 24) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "La duración debe estar entre 1 y 24 horas." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (Number(costo) < 0) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "El costo no puede ser negativo." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }
+
+    const partes = parsearFechaHora(fechaInicio);
+    const inicioMin = aMinutosAbsolutos(partes);
+    const finMin = inicioMin + Number(tiempo) * 60;
 
     const citasExistentes = await sql`
-      SELECT fecha_inicio, tiempo_horas
+      SELECT to_char(fecha_inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_inicio, tiempo_horas
       FROM citas
       WHERE negocio_id = ${sesion.negocio_id}
     `;
 
     const haySolapamiento = citasExistentes.some(c => {
-      const inicioExistente = new Date(c.fecha_inicio);
-      const finExistente = new Date(inicioExistente.getTime() + Number(c.tiempo_horas) * 3600000);
-      return inicioNuevo < finExistente && finNuevo > inicioExistente;
+      const inicioExistenteMin = minutosDesdeTexto(c.fecha_inicio);
+      const finExistenteMin = inicioExistenteMin + Number(c.tiempo_horas) * 60;
+      return inicioMin < finExistenteMin && finMin > inicioExistenteMin;
     });
 
     if (haySolapamiento) {
@@ -37,9 +66,13 @@ export default async (req) => {
     }
 
     await sql`
-      INSERT INTO citas (negocio_id, nombre_cliente, servicio, fecha_inicio, tiempo_horas, costo, estado_pago)
-      VALUES (${sesion.negocio_id}, ${nombre}, ${servicio}, ${fechaInicio}, ${tiempo}, ${costo}, ${estadoPago || 'Pendiente'})
-    `;
+  INSERT INTO citas (negocio_id, nombre_cliente, telefono, servicio, fecha_inicio, tiempo_horas, costo, estado_pago)
+  VALUES (
+    ${sesion.negocio_id}, ${nombreNormalizado}, ${limpiarTelefono(telefono)}, ${servicio},
+    make_timestamp(${partes.anio}, ${partes.mes}, ${partes.dia}, ${partes.hora}, ${partes.minuto}, 0),
+    ${tiempo}, ${costo}, ${estadoPago || 'Pendiente'}
+  )
+`;
 
     if (solicitudId) {
       await sql`DELETE FROM solicitudes WHERE id = ${solicitudId} AND negocio_id = ${sesion.negocio_id}`;

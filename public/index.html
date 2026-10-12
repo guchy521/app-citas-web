@@ -40,8 +40,8 @@
       </div>
 
       <div class="input-field">
-        <input type="text" id="inSlug" value="mariyn-nails">
-        <label for="inSlug" class="active">Slug del negocio</label>
+        <input type="text" id="inSlug">
+        <label for="inSlug">Usuario</label>
       </div>
       <div class="input-field">
         <input type="password" id="inPin">
@@ -53,6 +53,9 @@
         Ingresar <i class="material-icons right">login</i>
       </button>
       <p id="errorLogin" style="color:#c62828; text-align:center; margin-top:12px; font-size:0.9rem;"></p>
+      <p class="center-align grey-text" style="margin-top:16px; font-size:0.9rem;">
+        ¿No tienes cuenta? <a href="/registrar.html" class="teal-text" style="font-weight:600;">Regístrate aquí</a>
+      </p>
     </div>
   </div>
 
@@ -61,10 +64,18 @@
 
     <header class="app-header">
       <div class="brand-box">
-        <div class="brand-logo"><i class="material-icons">spa</i></div>
+        <div class="brand-logo"><i class="material-icons" id="iconoNegocio">spa</i></div>
         <span class="brand-title" id="nombreNegocio">Negocio</span>
       </div>
       <div class="header-acciones">
+        <button class="btn-flat" onclick="abrirNovedades()" aria-label="Novedades" style="position:relative;">
+          <i class="material-icons">notifications_none</i><span id="puntoNovedades" class="punto-ayuda"
+            style="display:none;"></span>
+        </button>
+        <button class="btn-flat" onclick="abrirAyuda()" aria-label="Ayuda" style="position:relative;">
+          <i class="material-icons">help_outline</i><span id="puntoAyuda" class="punto-ayuda"
+            style="display:none;"></span>
+        </button>
         <button type="button" class="btn-flat" onclick="cambiarTab('configuracion')" title="Configuración">
           <i class="material-icons">settings</i>
         </button>
@@ -78,7 +89,16 @@
 
       <!-- AGENDAR -->
       <section id="panelAgendar" class="view-section active">
-        <div class="card-panel-app z-depth-1">
+        <div id="guiaInicio" class="card-panel-app z-depth-1 oculto" style="border-left:4px solid var(--primary);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h6 style="margin:0; font-weight:700;">Primeros pasos</h6>
+            <button type="button" class="btn-flat" style="padding:0; min-width:auto;" onclick="ocultarGuia()"
+              aria-label="Ocultar guía"><i class="material-icons">close</i></button>
+          </div>
+          <p class="grey-text" id="guiaProgreso" style="margin:4px 0 10px; font-size:0.85rem;"></p>
+          <div id="guiaPasos"></div>
+        </div>
+        <div class="card-panel-app z-depth-1 form-compacto">
           <h5 id="tituloFormulario" class="teal-text text-darken-2" style="margin-top:0; font-weight:bold;">Nueva cita
           </h5>
           <input type="hidden" id="idEditando" value="">
@@ -87,11 +107,11 @@
           <div class="input-field" style="position:relative;">
             <input type="text" id="nombre" autocomplete="off" oninput="filtrarSugerenciasNombre()"
               onfocus="filtrarSugerenciasNombre()">
-            <label for="nombre">Nombre de la clienta</label>
+            <label for="nombre">Nombre del cliente</label>
             <div id="sugerenciasNombre" class="sugerencias-dropdown oculto"></div>
           </div>
 
-          <label style="color:#616161; font-weight:600; font-size:1rem;">Servicio</label>
+          <label class="etiqueta-form">Servicio</label>
           <div id="containerServicios" class="fila-botones"></div>
 
           <div class="input-field">
@@ -99,10 +119,10 @@
             <label for="fechaSolo" class="active">Fecha</label>
           </div>
 
-          <label style="color:#616161; font-weight:600; font-size:1rem;">Hora</label>
+          <label class="etiqueta-form">Hora</label>
           <div id="containerHoras" class="fila-botones"><em class="grey-text">Elige una fecha primero</em></div>
 
-          <label style="color:#616161; font-weight:600; font-size:1rem;">Duración</label>
+          <label class="etiqueta-form">Duración</label>
           <div class="fila-botones">
             <button type="button" class="btn-duracion" data-valor="1" onclick="seleccionarDuracion(1, this)">1
               Hora</button>
@@ -112,31 +132,43 @@
               Horas</button>
           </div>
 
-          <div class="input-field">
-            <input type="number" id="costo" step="0.01">
-            <label for="costo">Costo ($)</label>
+          <div id="filaCobro" class="row fila-cobro">
+            <div class="input-field col s6">
+              <input type="number" id="costo" step="0.01">
+              <label for="costo">Costo ($)</label>
+            </div>
+            <div class="col s6 pago-toggle">
+              <input type="checkbox" id="switchPagado" class="pago-check">
+              <label for="switchPagado" class="pago-chip">
+                <i class="material-icons pago-icono-pend">hourglass_empty</i>
+                <i class="material-icons pago-icono-ok">check_circle</i>
+                <span class="pago-texto-pend">Pendiente</span>
+                <span class="pago-texto-ok">Pagado</span>
+              </label>
+            </div>
           </div>
 
-          <label style="color:#616161; font-weight:600; font-size:1rem;">Estado de pago</label>
-          <div class="fila-botones">
-            <button type="button" class="btn-estado pendiente-btn selected" id="btnPendiente"
-              onclick="seleccionarEstadoPago('Pendiente', this)">
-              <i class="material-icons left">hourglass_empty</i>Pendiente
-            </button>
-            <button type="button" class="btn-estado pagado-btn" id="btnPagado"
-              onclick="seleccionarEstadoPago('Pagado', this)">
-              <i class="material-icons left">check_circle</i>Pagado
-            </button>
+          <div id="duracionLibre" class="input-field oculto">
+            <input type="number" id="duracionLibreInput" min="0.5" max="24" step="0.5"
+              oninput="cambiarDuracionLibre(this.value)">
+            <label for="duracionLibreInput" class="active">Duración en horas</label>
           </div>
 
-          <button id="btnGuardar" class="btn waves-effect waves-light teal btn-large"
-            style="margin-top:15px; border-radius:10px; width:100%; font-weight:bold;" onclick="guardarCita()">
-            Guardar Cita <i class="material-icons right">send</i>
-          </button>
-          <button id="btnCancelarEdicion" class="btn waves-effect waves-light grey btn-large oculto"
-            style="margin-top:10px; border-radius:10px; width:100%; font-weight:bold;" onclick="resetFormulario()">
-            Cancelar Edición
-          </button>
+          <details id="detallesOpcionales" class="detalles-opcionales">
+            <summary>Más detalles (opcional)</summary>
+            <div class="input-field">
+              <input type="tel" id="telefono" pattern="[\d\s\+\-\(\)]*">
+              <label for="telefono">Teléfono (ej: 18091234567)</label>
+            </div>
+          </details>
+
+          <div class="barra-guardar">
+            <button id="btnCancelarEdicion" class="btn waves-effect waves-light grey oculto" type="button"
+              onclick="resetFormulario()">Cancelar</button>
+            <button id="btnGuardar" class="btn waves-effect waves-light teal" type="button" onclick="guardarCita()">
+              Guardar Cita <i class="material-icons right">send</i>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -144,34 +176,108 @@
       <section id="panelLista" class="view-section">
         <h5 class="teal-text text-darken-2" style="font-weight:bold; margin-top:10px;">Lista de Citas</h5>
 
-        <div class="input-field white z-depth-1" style="border-radius:10px; padding:0 12px; margin-top:12px;">
-          <i class="material-icons prefix" style="font-size:1.6rem; margin-top:8px;">search</i>
-          <input type="text" id="buscarCita" oninput="renderizarListaCitas()"
-            placeholder="Buscar clienta, servicio o fecha...">
+        <div class="fila-botones" style="margin-bottom:15px;">
+          <button type="button" class="btn-servicio selected" id="vistaListaBtn" onclick="cambiarVistaLista('lista')">
+            <i class="material-icons"
+              style="font-size:1.1rem; vertical-align:middle; margin-right:4px;">view_list</i>Lista
+          </button>
+          <button type="button" class="btn-servicio" id="vistaMensualBtn" onclick="cambiarVistaLista('mensual')">
+            <i class="material-icons"
+              style="font-size:1.1rem; vertical-align:middle; margin-right:4px;">calendar_view_month</i>Mensual
+          </button>
+          <button type="button" class="btn-servicio" id="vistaSemanalBtn" onclick="cambiarVistaLista('semanal')">
+            <i class="material-icons"
+              style="font-size:1.1rem; vertical-align:middle; margin-right:4px;">calendar_view_week</i>Semanal
+          </button>
+          <button type="button" class="btn-servicio" id="vistaKanbanBtn" onclick="cambiarVistaLista('kanban')">
+            <i class="material-icons"
+              style="font-size:1.1rem; vertical-align:middle; margin-right:4px;">view_column</i>Kanban
+          </button>
         </div>
 
-        <div class="filter-panel z-depth-1">
-          <label>
-            <input type="checkbox" id="checkInactivas" class="filled-in"
-              onchange="seleccionarFiltroUnico('checkInactivas')" />
-            <span>Inactivas</span>
-          </label>
-          <label>
-            <input type="checkbox" id="checkHoy" class="filled-in" onchange="seleccionarFiltroUnico('checkHoy')" />
-            <span>Hoy</span>
-          </label>
-          <label>
-            <input type="checkbox" id="checkSemana" class="filled-in"
-              onchange="seleccionarFiltroUnico('checkSemana')" />
-            <span>Esta Semana</span>
-          </label>
-          <label>
-            <input type="checkbox" id="checkMes" class="filled-in" onchange="seleccionarFiltroUnico('checkMes')" />
-            <span>Este Mes</span>
-          </label>
+        <!-- SUBVISTA: LISTA SIMPLE (la que ya tenías) -->
+        <div id="subvistaLista">
+          <div class="input-field white z-depth-1" style="border-radius:10px; padding:0 12px; margin-top:12px;">
+            <i class="material-icons prefix" style="font-size:1.6rem; margin-top:8px;">search</i>
+            <input type="text" id="buscarCita" oninput="renderizarListaCitas()"
+              placeholder="Buscar cliente, servicio o fecha...">
+          </div>
+
+          <div class="filter-panel z-depth-1">
+            <label>
+              <input type="checkbox" id="checkInactivas" class="filled-in"
+                onchange="seleccionarFiltroUnico('checkInactivas')" />
+              <span>Inactivas</span>
+            </label>
+            <label>
+              <input type="checkbox" id="checkHoy" class="filled-in" onchange="seleccionarFiltroUnico('checkHoy')" />
+              <span>Hoy</span>
+            </label>
+            <label>
+              <input type="checkbox" id="checkSemana" class="filled-in"
+                onchange="seleccionarFiltroUnico('checkSemana')" />
+              <span>Esta Semana</span>
+            </label>
+            <label>
+              <input type="checkbox" id="checkMes" class="filled-in" onchange="seleccionarFiltroUnico('checkMes')" />
+              <span>Este Mes</span>
+            </label>
+          </div>
+
+          <div id="containerListaCitas" class="row" style="margin-top:10px;"></div>
         </div>
 
-        <div id="containerListaCitas" class="row" style="margin-top:10px;"></div>
+        <!-- SUBVISTA: MENSUAL -->
+        <div id="subvistaMensual" class="oculto">
+          <div class="nav-periodo">
+            <button onclick="cambiarMesCalendario(-1)"><i class="material-icons">chevron_left</i></button>
+            <span id="lblMesCalendario"></span>
+            <button onclick="cambiarMesCalendario(1)"><i class="material-icons">chevron_right</i></button>
+          </div>
+          <div id="containerCalendarioMensual" class="calendario-mensual"></div>
+        </div>
+
+        <!-- SUBVISTA: SEMANAL (placeholder, la construimos después) -->
+        <!-- SUBVISTA: SEMANAL -->
+        <div id="subvistaSemanal" class="oculto">
+          <div class="nav-periodo">
+            <button onclick="cambiarSemanaCalendario(-1)"><i class="material-icons">chevron_left</i></button>
+            <span id="lblSemanaCalendario"></span>
+            <button onclick="cambiarSemanaCalendario(1)"><i class="material-icons">chevron_right</i></button>
+          </div>
+          <div class="calendario-semanal-wrap">
+            <div id="containerCalendarioSemanal" class="calendario-semanal"></div>
+          </div>
+        </div>
+
+        <!-- SUBVISTA: KANBAN -->
+        <div id="subvistaKanban" class="oculto">
+          <div class="fila-botones" style="margin-bottom:10px;">
+            <button type="button" class="btn-servicio selected" id="kanbanModoColumnasBtn"
+              onclick="cambiarModalidadKanban('columnas')">
+              <i class="material-icons"
+                style="font-size:1.1rem; vertical-align:middle; margin-right:4px;">view_column</i>Por columnas
+            </button>
+            <button type="button" class="btn-servicio" id="kanbanModoFilasBtn"
+              onclick="cambiarModalidadKanban('filas')">
+              <i class="material-icons"
+                style="font-size:1.1rem; vertical-align:middle; margin-right:4px;">view_stream</i>Por filas
+            </button>
+          </div>
+
+          <div class="nav-periodo">
+            <button onclick="cambiarSemanaKanban(-1)"><i class="material-icons">chevron_left</i></button>
+            <span id="lblSemanaKanban"></span>
+            <button onclick="cambiarSemanaKanban(1)"><i class="material-icons">chevron_right</i></button>
+          </div>
+
+          <div id="kanbanVistaColumnas">
+            <div id="containerKanbanColumnas" class="kanban-columnas"></div>
+          </div>
+          <div id="kanbanVistaFilas" class="oculto">
+            <table class="tabla-kanban-filas" id="tablaKanbanFilas"></table>
+          </div>
+        </div>
       </section>
 
       <!-- CONTABILIDAD -->
@@ -216,15 +322,15 @@
               </div>
               <div class="summary-card">
                 <div class="lbl">Total Citas</div>
-                <div class="val" style="color:#1565c0;" id="totalCitasVal">0</div>
+                <div class="val" style="color:var(--primary-dark);" id="totalCitasVal">0</div>
               </div>
             </div>
           </div>
           <div class="col s12 m5">
             <div class="top-clients-card">
               <div
-                style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; border-bottom:2px solid #00897b; padding-bottom:6px;">
-                <span style="font-weight:700; color:#00695c; font-size:1.05rem;">Clientas (por pagos)</span>
+                style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; border-bottom:2px solid var(--primary); padding-bottom:6px;">
+                <span style="font-weight:700; color:var(--primary-dark); font-size:1.05rem;">Clientes (por pagos)</span>
                 <i class="material-icons teal-text" style="font-size:1.2rem;">stars</i>
               </div>
               <div id="listaTopClientas"></div>
@@ -235,24 +341,35 @@
 
       <!-- SOLICITUDES -->
       <section id="panelSolicitudes" class="view-section">
-        <h5 class="teal-text text-darken-2" style="font-weight:bold; margin-top:10px;">Solicitudes Pendientes</h5>
-        <p class="grey-text" style="font-size:0.9rem;">Comparte este enlace con tus clientas:</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+          <h5 class="teal-text text-darken-2" style="font-weight:bold; margin-top:10px;">Solicitudes Pendientes</h5>
+          <button type="button" class="btn-flat teal-text" style="padding:0; min-width:auto;"
+            onclick="cargarSolicitudes()">
+            <i class="material-icons left">refresh</i>Revisar
+          </button>
+        </div>
+        <div id="containerSolicitudes">Cargando...</div>
+        <p class="grey-text" style="font-size:0.9rem;">Comparte este enlace con tus clientes:</p>
         <div class="link-publico-box" id="linkPublicoTexto"></div>
         <button onclick="copiarLinkPublico()" class="btn-flat teal-text" style="padding:0; margin-bottom:15px;">
           <i class="material-icons left">content_copy</i>Copiar enlace
         </button>
-
-        <div id="containerSolicitudes" class="row"></div>
       </section>
 
       <!-- SCONFIGURACION -->
       <section id="panelConfiguracion" class="view-section">
+        <nav id="menuConfig" class="menu-config" aria-label="Secciones de configuración"></nav>
         <div class="card-panel-app z-depth-1">
           <h5 class="teal-text text-darken-2" style="font-weight:bold; margin-top:0;">Configuración del negocio</h5>
 
           <div class="input-field">
             <input type="text" id="cfgNombre">
             <label for="cfgNombre" class="active">Nombre del negocio</label>
+          </div>
+
+          <div class="input-field">
+            <input type="email" id="cfgCorreo">
+            <label for="cfgCorreo">Correo (para recuperar tu acceso)</label>
           </div>
 
           <div class="input-field">
@@ -271,20 +388,21 @@
             </div>
           </div>
 
-          <label style="color:#616161; font-weight:600; font-size:1rem; display:block; margin-top:10px;">Color de la
-            aplicación</label>
-          <div style="display:flex; align-items:center; gap:12px; margin:8px 0 20px;">
-            <input type="color" id="cfgColor" value="#00897b"
-              style="width:50px; height:40px; border:none; cursor:pointer;">
-            <span class="grey-text" style="font-size:0.85rem;">Se usa en botones, encabezado y menú.</span>
+          <div class="config-bloque" id="bloquePaleta">
+            <label>Colores de tu negocio</label>
+            <div class="paletas-grid" id="paletasGrid"></div>
           </div>
+
+          <label style="color:#616161; font-weight:600; font-size:1rem; display:block;">Ícono de tu negocio</label>
+          <div id="selectorIconos" class="selector-iconos"></div>
 
           <div
             style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #eee; border-bottom:1px solid #eee; margin-bottom:20px;">
             <div style="max-width:75%;">
               <div style="font-weight:600; color:#424242;">Recibir solicitudes en línea</div>
-              <div class="grey-text" style="font-size:0.82rem;">Si lo apagas, se oculta la pestaña de Solicitudes y tus
-                clientas ya no podrán pedir citas por el formulario público.</div>
+              <div class="grey-text" style="font-size:0.82rem;">Si lo apagas, se oculta la pestaña de Solicitudes y
+                tus
+                clientes ya no podrán pedir citas por el formulario público.</div>
             </div>
             <div class="switch">
               <label>
@@ -295,29 +413,78 @@
               </label>
             </div>
           </div>
-          
-            <button type="button" class="btn waves-effect waves-light blue lighten-1"
-              style="width:100%; border-radius:10px;" onclick="abrirGestionServicios()">
-              <i class="material-icons left">design_services</i>Gestionar Servicios
-            </button>
-
-            <button class="btn waves-effect waves-light teal btn-large" style="width:100%; border-radius:10px;"
-              onclick="guardarConfiguracion()">
-              Guardar Cambios <i class="material-icons right">save</i>
-            </button>
-          
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid #eee; margin-bottom:20px;">
+            <div style="max-width:75%;">
+              <div style="font-weight:600; color:#424242;">Llevar contabilidad</div>
+              <div class="grey-text" style="font-size:0.82rem;">Si lo apagas, no se pedirá costo ni estado de pago al
+                agendar, y se oculta Contabilidad. Si lo vuelves a encender, las citas creadas mientras estaba apagado
+                aparecerán como "Pendiente".</div>
+            </div>
+            <div class="switch">
+              <label>
+                Off
+                <input type="checkbox" id="cfgContabilidadActiva">
+                <span class="lever"></span>
+                On
+              </label>
+            </div>
+          </div>
+          <button class="btn waves-effect waves-light teal" style="border-radius:10px;"
+            onclick="guardarConfiguracion()">
+            Guardar Cambios <i class="material-icons right">save</i>
+          </button>
           <p id="mensajeConfig" style="margin-top:10px; font-weight:600;"></p>
         </div>
-      </section>
-      <!-- SERVICIOS -->
-      <section id="panelServicios" class="view-section">
-        <div class="card-panel-app z-depth-1">
+
+        <!-- MENSAJE WHATSAPP -->
+        <div class="card-panel-app z-depth-1" style="margin-top:15px;">
+          <h5 class="teal-text text-darken-2" style="font-weight:bold; margin-top:0;">Mensajes de WhatsApp</h5>
+          <p class="grey-text" style="font-size:0.82rem; margin-top:-5px;">Agrega una frase extra opcional a cada
+            mensaje. El nombre, servicio, fecha y hora se completan solos.</p>
+
+          <label style="font-size:0.85rem; font-weight:600; color:#616161;">Al contactar sobre una cita
+            confirmada</label>
+          <div class="input-field">
+            <textarea id="cfgExtraConfirmacion" class="materialize-textarea"
+              placeholder="Ej: ¡Te esperamos!"></textarea>
+            <label for="cfgExtraConfirmacion" class="active">Frase extra (opcional)</label>
+          </div>
+          <p class="grey-text" style="font-size:0.78rem; margin-top:-10px;">Vista previa: <span
+              id="previewConfirmacion"></span></p>
+
+          <label style="font-size:0.85rem; font-weight:600; color:#616161; display:block; margin-top:15px;">Al
+            contactar
+            sobre una solicitud pendiente</label>
+          <div class="input-field">
+            <textarea id="cfgExtraSolicitud" class="materialize-textarea"
+              placeholder="Ej: Quisiera confirmar algunos detalles."></textarea>
+            <label for="cfgExtraSolicitud" class="active">Frase extra (opcional)</label>
+          </div>
+          <p class="grey-text" style="font-size:0.78rem; margin-top:-10px;">Vista previa: <span
+              id="previewSolicitud"></span></p>
+
+          <label style="font-size:0.85rem; font-weight:600; color:#616161; display:block; margin-top:15px;">Al
+            cancelar
+            una solicitud</label>
+          <div class="input-field">
+            <textarea id="cfgExtraCancelacion" class="materialize-textarea"
+              placeholder="Ej: Si deseas, elige otro horario."></textarea>
+            <label for="cfgExtraCancelacion" class="active">Frase extra (opcional)</label>
+          </div>
+          <p class="grey-text" style="font-size:0.78rem; margin-top:-10px;">Vista previa: <span
+              id="previewCancelacion"></span></p>
+
+          <button class="btn waves-effect waves-light teal" style="border-radius:10px; margin-top:10px;"
+            onclick="guardarConfiguracion()">
+            Guardar mensajes <i class="material-icons right">save</i>
+          </button>
+        </div>
+
+        <!-- SERVICIOS -->
+        <div class="card-panel-app z-depth-1" id="cardServicios">
           <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-            <button type="button" class="btn-flat" style="padding:0; min-width:auto;"
-              onclick="cambiarTab('configuracion')">
-              <i class="material-icons">arrow_back</i>
-            </button>
-            <h5 class="teal-text text-darken-2" style="font-weight:bold; margin:0;">Servicios</h5>
+            <h5 class="teal-text text-darken-2" style="font-weight:bold; margin-top:0;">Servicios</h5>
           </div>
 
           <h6 id="tituloFormServicio" style="font-weight:bold; color:#424242;">Nuevo servicio</h6>
@@ -353,6 +520,32 @@
         </div>
 
         <div id="containerListaServiciosAdmin" style="margin-top:10px;"></div>
+
+        <!-- CAMBIAR PIN -->
+
+        <div class="card-panel-app z-depth-1" style="margin-top:15px; border-left:4px solid #ef6c00;">
+          <h5 style="font-weight:bold; margin-top:0; color:#ef6c00; display:flex; align-items:center; gap:8px;">
+            <i class="material-icons">warning</i>Cambiar PIN
+          </h5>
+          <p class="grey-text" style="font-size:0.85rem; margin-top:-8px; margin-bottom:15px;">Esta acción cambia tu
+            acceso al panel. Guarda bien tu nuevo PIN.</p>
+          <div class="input-field">
+            <input type="password" id="pinActual" inputmode="numeric" maxlength="6">
+            <label for="pinActual">PIN actual</label>
+          </div>
+          <div class="input-field">
+            <input type="password" id="pinNuevo" inputmode="numeric" maxlength="6">
+            <label for="pinNuevo">Nuevo PIN (4 a 6 dígitos)</label>
+          </div>
+          <div class="input-field">
+            <input type="password" id="pinNuevoConfirmar" inputmode="numeric" maxlength="6">
+            <label for="pinNuevoConfirmar">Confirmar nuevo PIN</label>
+          </div>
+          <button class="btn waves-effect waves-light blue lighten-1" style="width:100%; border-radius:10px;"
+            onclick="cambiarPin()">
+            Cambiar PIN <i class="material-icons right">lock_reset</i>
+          </button>
+        </div>
       </section>
     </div>
 
@@ -380,11 +573,54 @@
     <div class="modal-caja">
       <div
         style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:8px; margin-bottom:10px;">
-        <strong class="teal-text text-darken-2">Clientas con pago pendiente</strong>
+        <strong class="teal-text text-darken-2">Clientes con pago pendiente</strong>
         <button class="btn-flat" style="padding:0; min-width:auto;" onclick="cerrarModalQuienDebe()"><i
             class="material-icons">close</i></button>
       </div>
       <div id="listaQuienDebe"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ayuda-->
+  <div id="modalAyuda" class="modal-overlay" onclick="if(event.target===this)cerrarAyuda()">
+    <div class="modal-caja">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h6 style="margin:0; font-weight:700;">Ayuda</h6>
+        <button class="btn-flat" onclick="cerrarAyuda()" aria-label="Cerrar"><i
+            class="material-icons">close</i></button>
+      </div>
+
+      <a id="btnAyudaWa" class="btn teal" target="_blank" rel="noopener" style="width:100%; border-radius:10px;">
+        <i class="material-icons left">chat</i>Escríbenos por WhatsApp
+      </a>
+      <p id="ayudaHorario" class="grey-text" style="font-size:.85rem; margin:8px 0 14px;"></p>
+      <button type="button" class="btn-flat teal-text" style="padding:0; margin:-4px 0 12px; min-width:auto;"
+        onclick="mostrarGuia()"><i class="material-icons left">flag</i>Ver guía de inicio</button>
+      <h6 style="font-weight:700;">Preguntas frecuentes</h6>
+      <div id="ayudaFaq"></div>
+
+      <div id="ayudaNueva">
+        <h6 style="font-weight:700; margin-top:18px;">Nueva consulta</h6>
+        <input type="text" id="ayudaAsunto" class="browser-default campo-ayuda" placeholder="Asunto" maxlength="80">
+        <textarea id="ayudaMensaje" class="browser-default campo-ayuda" rows="4" placeholder="Cuéntanos qué necesitas"
+          maxlength="1000"></textarea>
+        <button id="btnEnviarAyuda" class="btn teal" style="width:100%; border-radius:10px;"
+          onclick="enviarMensajeSoporte()">Enviar consulta</button>
+      </div>
+      <h6 style="font-weight:700; margin-top:18px;">Tus consultas</h6>
+      <div id="ayudaCasos"></div>
+    </div>
+  </div>
+
+  <!-- MODAL NOVEDADES -->
+  <div id="modalNovedades" class="modal-overlay" onclick="if(event.target===this)cerrarNovedades()">
+    <div class="modal-caja">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h6 style="margin:0; font-weight:700;">Novedades</h6>
+        <button class="btn-flat" onclick="cerrarNovedades()" aria-label="Cerrar"><i
+            class="material-icons">close</i></button>
+      </div>
+      <div id="listaNovedadesApp"></div>
     </div>
   </div>
 
@@ -404,10 +640,20 @@
     let estadoPagoSeleccionado = 'Pendiente';
 
     document.addEventListener('DOMContentLoaded', function () {
+      const usuarioUrl = new URLSearchParams(location.search).get('usuario');
+      if (usuarioUrl) {
+        document.getElementById('inSlug').value = usuarioUrl.trim().slice(0, 60);
+        history.replaceState(null, '', location.pathname);
+        setTimeout(() => document.getElementById('inPin').focus(), 100);
+      }
       if (typeof M !== 'undefined' && M.updateTextFields) M.updateTextFields();
 
       document.getElementById('inPin').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') hacerLogin();
+      });
+
+      ['cfgExtraConfirmacion', 'cfgExtraSolicitud', 'cfgExtraCancelacion'].forEach(id => {
+        document.getElementById(id).addEventListener('input', actualizarPreviewsWhatsapp);
       });
     });
 
@@ -430,6 +676,10 @@
           return;
         }
 
+        if (data.debe_cambiar_pin) {
+          setTimeout(() => M.toast({ html: 'Tu PIN es temporal. Ve a Configuración, sección PIN, y cámbialo ahora.', classes: 'orange', displayLength: 12000 }), 1500);
+        }
+
         token = data.token;
         slugActual = slug;
         document.getElementById('linkPublicoTexto').innerText =
@@ -446,7 +696,16 @@
 
     function cerrarSesionApp() {
       token = null;
+      negocioConfig = null;
+      citasGlobal = [];
+      serviciosGlobal = [];
+      solicitudesGlobal = [];
+
+      aplicarPaleta('marino') // vuelve al color por defecto
+      aplicarIconoNegocio('spa');
+
       document.getElementById('vistaApp').classList.add('oculto');
+      document.getElementById('guiaInicio').classList.add('oculto');
       document.getElementById('vistaLogin').classList.remove('oculto');
       document.getElementById('inPin').value = '';
     }
@@ -456,14 +715,17 @@
     }
 
     async function cargarTodo() {
+      cargarContenidoApp();
       const resConfig = await fetch('/.netlify/functions/get-config', { headers: authHeaders() });
       const dataConfig = await resConfig.json();
 
       if (dataConfig.ok) {
         negocioConfig = dataConfig.config;
         document.getElementById('nombreNegocio').innerText = negocioConfig.nombre;
-        aplicarColorNegocio(negocioConfig.color_primario);
+        aplicarPaleta(negocioConfig.paleta);
+        aplicarIconoNegocio(negocioConfig.icono);
         actualizarVisibilidadSolicitudes(negocioConfig.solicitudes_activas);
+        aplicarModoContabilidad();
       }
 
       const resServicios = await fetch('/.netlify/functions/get-servicios', { headers: authHeaders() });
@@ -475,6 +737,8 @@
 
       await cargarCitas();
       await cargarSolicitudes();
+      renderizarGuia();
+      revisarAyudaPendiente();
     }
 
     async function cargarCitas() {
@@ -482,6 +746,7 @@
       const data = await res.json();
       if (data.ok) {
         citasGlobal = data.citas;
+        renderizarGuia();
 
         renderizarListaCitas();
         if (document.getElementById('panelContabilidad').classList.contains('active')) {
@@ -526,6 +791,12 @@
       cont.innerHTML = solicitudesGlobal.map(s => {
         const fecha = new Date(s.fecha_inicio).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         const registro = s.fecha_registro ? new Date(s.fecha_registro).toLocaleDateString('es-ES') : '';
+        const linkWaSolicitud = enlaceWhatsapp(s.telefono, construirMensajeWa('solicitud', {
+          nombre: s.nombre, servicio: s.servicio,
+          fecha: new Date(s.fecha_inicio).toLocaleDateString('es-ES'),
+          hora: new Date(s.fecha_inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+        }));
+
         return `
           <div class="col s12 m6">
             <div class="card card-cita white z-depth-1">
@@ -535,8 +806,11 @@
                 <p><strong>Solicita:</strong> ${fecha}</p>
                 <p class="grey-text" style="font-size:0.85rem;">Pedido el ${registro}</p>
                 <div class="card-actions-btn">
+                  ${linkWaSolicitud ? `<a href="${linkWaSolicitud}" target="_blank" rel="noopener" class="btn waves-effect waves-light blue lighten-1 btn-small" style="border-radius:8px;"><i class="material-icons left">chat</i>Contactar</a>` : ''}
                   <button class="btn waves-effect waves-light green btn-small" style="border-radius:8px;" onclick="aceptarSolicitud(${s.id})"><i class="material-icons left">check</i>Aceptar</button>
-                  <button class="btn waves-effect waves-light red btn-small" style="border-radius:8px;" onclick="cancelarSolicitudClick(${s.id}, '${s.nombre.replace(/'/g, "\\'")}')"><i class="material-icons left">close</i>Cancelar</button>
+                  <button class="btn waves-effect waves-light red btn-small" style="border-radius:8px;" onclick="cancelarSolicitudClick(${s.id}, '${s.nombre.replace(/'/g, "\\'")}', '${s.telefono || ''}', '${s.servicio.replace(/'/g, "\\'")}', '${s.fecha_inicio}')">
+                    <i class="material-icons left">close</i>${s.telefono ? 'Cancelar y avisar' : 'Cancelar'}
+                  </button>
                 </div>
               </div>
             </div>
@@ -552,48 +826,65 @@
       resetFormulario();
       document.getElementById('solicitudIdActual').value = id;
       document.getElementById('nombre').value = sol.nombre;
+      document.getElementById('telefono').value = sol.telefono || '';
+      abrirDetallesSiHayDatos();
 
       const d = new Date(sol.fecha_inicio);
       const pad = n => n < 10 ? '0' + n : n;
-      const fechaStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      const horaStr = `${pad(d.getHours())}:00`;
-      document.getElementById('fechaSolo').value = fechaStr;
-      horaSeleccionada = horaStr;
+      document.getElementById('fechaSolo').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      horaSeleccionada = `${pad(d.getHours())}:00`;
 
-      document.querySelectorAll('#containerServicios .btn-servicio').forEach(b => {
-        if (b.textContent.trim().toLowerCase() === sol.servicio.trim().toLowerCase()) {
-          b.classList.add('selected');
-          servicioSeleccionado = b.textContent.trim();
-          const servObj = serviciosGlobal.find(s => s.nombre === servicioSeleccionado);
-          if (servObj) document.getElementById('costo').value = servObj.precio;
-        }
-      });
-
-      generarBotonesHora();
+      // Se selecciona el servicio con su propio botón: así se autocompletan costo y duración,
+      // y aparece el campo de duración libre si el servicio dura más de 3 horas.
+      const botonServicio = Array.from(document.querySelectorAll('#containerServicios .btn-servicio'))
+        .find(b => b.textContent.trim().toLowerCase() === sol.servicio.trim().toLowerCase());
+      if (botonServicio) {
+        botonServicio.click();
+      } else {
+        generarBotonesHora();
+        M.toast({ html: 'El servicio de esta solicitud ya no está activo. Elige uno.', classes: 'orange' });
+      }
 
       document.getElementById('tituloFormulario').innerText = 'Completar solicitud de ' + sol.nombre;
-      document.getElementById('btnGuardar').innerHTML = 'Guardar Cita <i class="material-icons right">send</i>';
       document.getElementById('btnCancelarEdicion').classList.remove('oculto');
 
       cambiarTab('agendar');
       if (typeof M !== 'undefined' && M.updateTextFields) M.updateTextFields();
     }
 
-    async function cancelarSolicitudClick(id, nombre) {
+    async function cancelarSolicitudClick(id, nombre, telefono, servicio, fechaInicio) {
       if (!confirm(`¿Cancelar la solicitud de ${nombre}?`)) return;
 
-      const res = await fetch('/.netlify/functions/cancelar-solicitud', {
-        method: 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ id })
-      });
-      const data = await res.json();
+      if (telefono) {
+        const f = new Date(fechaInicio);
+        const mensaje = construirMensajeWa('cancelacion', {
+          nombre, servicio,
+          fecha: f.toLocaleDateString('es-ES'),
+          hora: f.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+        });
+        const link = enlaceWhatsapp(telefono, mensaje);
+        if (link) window.open(link, '_blank');
+      }
 
-      if (data.exito) {
-        M.toast({ html: 'Solicitud cancelada', classes: 'green' });
-        await cargarSolicitudes();
-      } else {
-        M.toast({ html: data.mensaje || 'No se pudo cancelar.', classes: 'red' });
+      mostrarCargando('Cancelando solicitud...');
+      try {
+        const res = await fetch('/.netlify/functions/cancelar-solicitud', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ id })
+        });
+        const data = await res.json();
+        ocultarCargando();
+
+        if (data.exito) {
+          M.toast({ html: 'Solicitud cancelada', classes: 'green' });
+          await cargarSolicitudes();
+        } else {
+          M.toast({ html: data.mensaje || 'No se pudo cancelar', classes: 'red' });
+        }
+      } catch (err) {
+        ocultarCargando();
+        M.toast({ html: 'Error de conexión.', classes: 'red' });
       }
     }
 
@@ -607,25 +898,99 @@
 
       if (tab === 'contabilidad') renderizarContabilidad();
       if (tab === 'configuracion') abrirConfiguracion();
+      if (tab === 'agendar') renderizarGuia();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ---------- GUÍA DE INICIO ---------- */
+    function claveGuia(k) { return 'guia_' + k + '_' + slugActual; }
+    function leerGuia(k) { try { return localStorage.getItem(claveGuia(k)) === '1'; } catch (e) { return false; } }
+    function guardarGuia(k) { try { localStorage.setItem(claveGuia(k), '1'); } catch (e) { } }
+
+    function irAServicios() {
+      cambiarTab('configuracion');
+      setTimeout(() => irASeccionConfig('cfgSecServicios'), 350);
+    }
+
+    function compartirEnlaceGuia() {
+      copiarLinkPublico();
+      guardarGuia('enlace');
+      renderizarGuia();
+    }
+
+    function ocultarGuia() {
+      guardarGuia('oculta');
+      renderizarGuia();
+    }
+
+    function mostrarGuia() {
+      try { localStorage.removeItem(claveGuia('oculta')); } catch (e) { }
+      cerrarAyuda();
+      cambiarTab('agendar');
+      renderizarGuia(true);
+    }
+
+    function renderizarGuia(forzar) {
+      const caja = document.getElementById('guiaInicio');
+      if (!caja) return;
+      const pasos = [
+        { ok: serviciosGlobal.length > 0, texto: 'Agrega tus servicios', ayuda: 'Nombre, precio y duración de lo que ofreces.', boton: 'Agregar', accion: 'irAServicios()' },
+        { ok: citasGlobal.length > 0, texto: 'Agenda tu primera cita', ayuda: 'Usa el formulario de abajo.' }
+      ];
+      if (negocioConfig?.solicitudes_activas !== false) {
+        pasos.push({ ok: leerGuia('enlace'), texto: 'Comparte tu enlace con tus clientes', ayuda: 'Así pueden pedirte citas solos.', boton: 'Copiar enlace', accion: 'compartirEnlaceGuia()' });
+      }
+      const hechos = pasos.filter(p => p.ok).length;
+      const visible = forzar || (!leerGuia('oculta') && hechos < pasos.length);
+      caja.classList.toggle('oculto', !visible);
+      if (!visible) return;
+
+      document.getElementById('guiaProgreso').innerText = `${hechos} de ${pasos.length} pasos listos`;
+      document.getElementById('guiaPasos').innerHTML = pasos.map(p => `
+        <div style="display:flex; align-items:center; gap:10px; padding:6px 0;">
+          <i class="material-icons" style="color:${p.ok ? '#2e7d32' : '#9e9e9e'};">${p.ok ? 'check_circle' : 'radio_button_unchecked'}</i>
+          <div style="flex:1;">
+            <div style="font-weight:600; ${p.ok ? 'text-decoration:line-through; color:#9e9e9e;' : ''}">${p.texto}</div>
+            ${p.ok ? '' : `<div class="grey-text" style="font-size:0.8rem;">${p.ayuda}</div>`}
+          </div>
+          ${!p.ok && p.boton ? `<button type="button" class="btn-small teal" style="border-radius:8px;" onclick="${p.accion}">${p.boton}</button>` : ''}
+        </div>`).join('');
     }
 
     function capitalizar(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
+
     function renderizarBotonesServicios() {
       const cont = document.getElementById('containerServicios');
+      if (!serviciosGlobal || serviciosGlobal.length === 0) {
+        cont.innerHTML = `
+      <div style="background:#FCEFDD; border:1px solid #E8C79A; border-radius:8px; padding:12px; font-size:0.9rem; color:#795548; width:100%;">
+        Aún no tienes servicios configurados.        
+        <button type="button" class="btn-flat teal-text" style="padding:0; margin-left:6px; min-width:auto; text-decoration:underline; font-weight:600;" onclick="irAServicios()">Configúralos aquí</button>
+        </div>`;
+        return;
+      }
       cont.innerHTML = serviciosGlobal.map(s => `
-        <button type="button" class="btn-servicio" title="${s.descripcion || ''}" onclick="seleccionarServicio('${s.nombre.replace(/'/g, "\\'")}', ${s.precio}, this)">
-          ${s.nombre}
-        </button>
-      `).join('');
+    <button type="button" class="btn-servicio" title="${s.descripcion || ''}" onclick="seleccionarServicio('${s.nombre.replace(/'/g, "\\'")}', ${s.precio}, ${s.duracion_horas}, this)">${s.nombre}</button>
+  `).join('');
     }
 
-    function seleccionarServicio(nombre, precio, btn) {
+    function seleccionarServicio(nombre, precio, duracion, btn) {
       servicioSeleccionado = nombre;
       document.getElementById('costo').value = precio;
       document.querySelectorAll('#containerServicios .btn-servicio').forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
+
+      const horas = Number(duracion);
+      document.querySelectorAll('#panelAgendar .btn-duracion').forEach(b => {
+        b.classList.toggle('selected', b.dataset.valor === String(horas));
+      });
+      duracionSeleccionada = horas;
+
+      // Si la duración no coincide con ningún botón (1, 2 o 3), se muestra el campo numérico
+      mostrarDuracionLibre([1, 2, 3].includes(horas) ? null : horas);
+
+      generarBotonesHora();
       if (typeof M !== 'undefined' && M.updateTextFields) M.updateTextFields();
     }
 
@@ -680,32 +1045,31 @@
 
     function seleccionarDuracion(horas, btn) {
       duracionSeleccionada = horas;
-      document.querySelectorAll('.btn-duracion').forEach(b => b.classList.remove('selected'));
+      document.querySelectorAll('#panelAgendar .btn-duracion').forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
+      if (!document.getElementById('duracionLibre').classList.contains('oculto')) {
+        document.getElementById('duracionLibreInput').value = horas;
+      }
       generarBotonesHora();
-    }
-
-    function seleccionarEstadoPago(valor, btn) {
-      estadoPagoSeleccionado = valor;
-      document.getElementById('btnPendiente').classList.remove('selected');
-      document.getElementById('btnPagado').classList.remove('selected');
-      btn.classList.add('selected');
     }
 
     function resetFormulario() {
       document.getElementById('idEditando').value = '';
       document.getElementById('solicitudIdActual').value = '';
       document.getElementById('nombre').value = '';
+      document.getElementById('telefono').value = '';
       document.getElementById('fechaSolo').value = '';
       document.getElementById('costo').value = '';
+      document.getElementById('switchPagado').checked = false;
+      document.getElementById('detallesOpcionales').open = false;
+
       servicioSeleccionado = null;
       horaSeleccionada = null;
       duracionSeleccionada = null;
-      estadoPagoSeleccionado = 'Pendiente';
+      mostrarDuracionLibre(null);
 
-      document.querySelectorAll('.btn-servicio, .btn-duracion, .btn-hora').forEach(b => b.classList.remove('selected'));
-      document.getElementById('btnPendiente').classList.add('selected');
-      document.getElementById('btnPagado').classList.remove('selected');
+      document.querySelectorAll('#panelAgendar .btn-servicio, #panelAgendar .btn-duracion, #panelAgendar .btn-hora')
+        .forEach(b => b.classList.remove('selected'));
       document.getElementById('containerHoras').innerHTML = '<em class="grey-text">Elige una fecha primero</em>';
 
       document.getElementById('tituloFormulario').innerText = 'Nueva cita';
@@ -719,18 +1083,25 @@
       const idEditando = document.getElementById('idEditando').value;
       const solicitudId = document.getElementById('solicitudIdActual').value;
       const nombre = document.getElementById('nombre').value.trim();
+      const telefono = document.getElementById('telefono').value.trim();
       const fechaStr = document.getElementById('fechaSolo').value;
       const costo = document.getElementById('costo').value;
+      const estadoPago = document.getElementById('switchPagado').checked ? 'Pagado' : 'Pendiente';
 
       if (!nombre || !servicioSeleccionado || !fechaStr || !horaSeleccionada || !duracionSeleccionada || !costo) {
         M.toast({ html: 'Completa todos los campos.', classes: 'orange' });
         return;
       }
 
+      if (duracionSeleccionada < 0.5 || duracionSeleccionada > 24) {
+        M.toast({ html: 'La duración debe estar entre 0.5 y 24 horas.', classes: 'orange' });
+        return;
+      }
+
       const fechaInicio = `${fechaStr}T${horaSeleccionada}:00`;
       const payload = {
-        nombre, servicio: servicioSeleccionado, fechaInicio,
-        tiempo: duracionSeleccionada, costo, estadoPago: estadoPagoSeleccionado
+        nombre, telefono, servicio: servicioSeleccionado, fechaInicio,
+        tiempo: duracionSeleccionada, costo, estadoPago
       };
 
       const endpoint = idEditando ? '/.netlify/functions/editar-cita' : '/.netlify/functions/agendar-cita';
@@ -770,7 +1141,9 @@
       resetFormulario();
       document.getElementById('idEditando').value = cita.id;
       document.getElementById('nombre').value = cita.nombre;
+      document.getElementById('telefono').value = cita.telefono || '';
       document.getElementById('costo').value = cita.costo;
+      document.getElementById('switchPagado').checked = cita.estado_pago === 'Pagado';
 
       const d = new Date(cita.fecha_inicio);
       const pad = n => n < 10 ? '0' + n : n;
@@ -780,19 +1153,18 @@
 
       servicioSeleccionado = cita.servicio;
       duracionSeleccionada = Number(cita.tiempo);
-      estadoPagoSeleccionado = cita.estado_pago;
       horaSeleccionada = horaStr;
 
       document.querySelectorAll('#containerServicios .btn-servicio').forEach(b => {
         if (b.textContent.trim() === cita.servicio) b.classList.add('selected');
       });
-      document.querySelectorAll('.btn-duracion').forEach(b => {
+      document.querySelectorAll('#panelAgendar .btn-duracion').forEach(b => {
         if (b.dataset.valor === String(cita.tiempo)) b.classList.add('selected');
       });
-      document.getElementById('btnPendiente').classList.toggle('selected', cita.estado_pago === 'Pendiente');
-      document.getElementById('btnPagado').classList.toggle('selected', cita.estado_pago === 'Pagado');
+      if (![1, 2, 3].includes(Number(cita.tiempo))) mostrarDuracionLibre(Number(cita.tiempo));
 
       generarBotonesHora();
+      abrirDetallesSiHayDatos();
 
       document.getElementById('tituloFormulario').innerText = 'Editar cita';
       document.getElementById('btnGuardar').innerHTML = 'Actualizar Cita <i class="material-icons right">save</i>';
@@ -800,6 +1172,11 @@
 
       cambiarTab('agendar');
       if (typeof M !== 'undefined' && M.updateTextFields) M.updateTextFields();
+    }
+
+    function abrirDetallesSiHayDatos() {
+      document.getElementById('detallesOpcionales').open =
+        !!document.getElementById('telefono').value.trim();
     }
 
     async function eliminarCitaClick(id) {
@@ -867,6 +1244,7 @@
       const termino = (document.getElementById('buscarCita').value || '').toLowerCase().trim();
 
       const ahora = new Date();
+      const mostrarCobro = contabilidadActiva();
 
       let citasFiltradas = citasGlobal.filter(c => {
         if (!c.fecha_inicio) return false;
@@ -916,6 +1294,11 @@
         const esPasada = fechaObj < ahora;
         const fechaStr = fechaObj.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         const esPagado = c.estado_pago === 'Pagado';
+        const linkWa = enlaceWhatsapp(c.telefono, construirMensajeWa('confirmacion', {
+          nombre: c.nombre, servicio: c.servicio,
+          fecha: fechaObj.toLocaleDateString('es-ES'),
+          hora: fechaObj.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+        }));
         return `
       <div class="col s12 m6">
         <div class="card card-cita ${esPasada ? 'card-pasada' : 'white'} z-depth-1">
@@ -924,12 +1307,13 @@
             <p><strong>Servicio:</strong> ${c.servicio}</p>
             <p><strong>Fecha/Hora:</strong> ${fechaStr}</p>
             <p><strong>Duración:</strong> ${c.tiempo} hora(s)</p>
-            <p><strong>Costo:</strong> $${c.costo}</p>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
-              <span class="status-badge ${esPagado ? 'pagado' : 'pendiente'}" onclick="toggleEstadoPago(${c.id}, '${c.estado_pago}')">
+            ${mostrarCobro ? `<p><strong>Costo:</strong> $${c.costo}</p>` : ''}
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px;">
+              ${mostrarCobro ? `<span class="status-badge ${esPagado ? 'pagado' : 'pendiente'}" onclick="toggleEstadoPago(${c.id}, '${c.estado_pago}')">
                 <i class="material-icons">${esPagado ? 'check_circle' : 'hourglass_empty'}</i>${c.estado_pago}
-              </span>
+              </span>` : ''}
               <div class="card-actions-btn">
+                ${linkWa ? `<a href="${linkWa}" target="_blank" rel="noopener" class="btn-floating btn-small waves-effect waves-light green"><i class="material-icons">chat</i></a>` : ''}
                 <button class="btn-floating btn-small waves-effect waves-light blue lighten-1" onclick="prepararEdicion(${c.id})"><i class="material-icons">edit</i></button>
                 <button class="btn-floating btn-small waves-effect waves-light red lighten-1" onclick="eliminarCitaClick(${c.id})"><i class="material-icons">delete</i></button>
               </div>
@@ -987,7 +1371,8 @@
     }
 
     function retrocederPeriodo() { offsetPeriodo++; renderizarContabilidad(); }
-    function avanzarPeriodo() { if (offsetPeriodo > 0) { offsetPeriodo--; renderizarContabilidad(); } }
+    //function avanzarPeriodo() { if (offsetPeriodo > 0) { offsetPeriodo--; renderizarContabilidad(); } } inactiva ver futuro contabilidad
+    function avanzarPeriodo() { offsetPeriodo--; renderizarContabilidad(); }
 
     function actualizarNavPeriodo(periodo, rango) {
       const nav = document.getElementById('navPeriodo');
@@ -995,7 +1380,8 @@
       nav.classList.remove('oculto');
       document.getElementById('lblPeriodoActual').innerText = rango.etiqueta;
       document.getElementById('btnPeriodoAtras').disabled = !hayRegistrosAntesDe(rango.inicio);
-      document.getElementById('btnPeriodoAdelante').disabled = (offsetPeriodo === 0);
+      //document.getElementById('btnPeriodoAdelante').disabled = (offsetPeriodo === 0); inactivar futuras contabilidad
+      document.getElementById('btnPeriodoAdelante').disabled = false;
     }
 
     function filtrarCitasPorPeriodo(periodo) {
@@ -1049,7 +1435,11 @@
         if (c.estado_pago === 'Pagado') {
           totalPagado += costo;
           const nombre = (c.nombre || '').trim();
-          if (nombre) clientesMap[nombre] = (clientesMap[nombre] || 0) + costo;
+          if (nombre) {
+            if (!clientesMap[nombre]) clientesMap[nombre] = { total: 0, citas: 0 };
+            clientesMap[nombre].total += costo;
+            clientesMap[nombre].citas += 1;
+          }
         } else {
           totalPendiente += costo;
           citasPendientesCount++;
@@ -1068,17 +1458,17 @@
         rango
       );
 
-      const topLista = Object.keys(clientesMap).map(nombre => ({ nombre, total: clientesMap[nombre] })).sort((a, b) => b.total - a.total);
+      const topLista = Object.keys(clientesMap).map(nombre => ({ nombre, total: clientesMap[nombre].total, citas: clientesMap[nombre].citas })).sort((a, b) => b.total - a.total);
       const divTop = document.getElementById('listaTopClientas');
       if (topLista.length === 0) {
         divTop.innerHTML = '<p class="grey-text center-align" style="font-size:0.9rem; margin-top:15px;">Sin pagos registrados en este período.</p>';
       } else {
         divTop.innerHTML = topLista.map((c, i) => `
-      <div class="top-cliente-item">
-        <span>${i + 1}. ${c.nombre}</span>
-        <strong style="color:#00695c;">$${c.total.toFixed(2)}</strong>
-      </div>
-    `).join('');
+  <div class="top-cliente-item">
+    <span>${i + 1}. ${c.nombre}${c.citas > 1 ? ` (${c.citas} citas)` : ''}</span>
+    <strong style="color:var(--primary-dark);">$${c.total.toFixed(2)}</strong>
+  </div>
+`).join('');
       }
     }
 
@@ -1181,12 +1571,12 @@
         (Math.round((t - B) * p) + B)).toString(16).slice(1);
     }
 
-    function aplicarColorNegocio(color) {
+    /*function aplicarColorNegocio(color) {
       const primario = color || '#00897b';
       const oscuro = shadeColor(primario, -0.15);
       document.documentElement.style.setProperty('--primary', primario);
       document.documentElement.style.setProperty('--primary-dark', oscuro);
-    }
+    }*/
 
     function actualizarVisibilidadSolicitudes(activas) {
       const tab = document.getElementById('tabSolicitudes');
@@ -1195,34 +1585,63 @@
     }
 
     function abrirConfiguracion() {
+      construirMenuConfig();
       document.getElementById('cfgNombre').value = negocioConfig.nombre || '';
+      document.getElementById('cfgCorreo').value = negocioConfig.correo || '';
       document.getElementById('cfgWhatsapp').value = negocioConfig.whatsapp || '';
       document.getElementById('cfgHorarioApertura').value = negocioConfig.horario_apertura || '';
       document.getElementById('cfgHorarioCierre').value = negocioConfig.horario_cierre || '';
-      document.getElementById('cfgColor').value = negocioConfig.color_primario || '#00897b';
       document.getElementById('cfgSolicitudesActivas').checked = negocioConfig.solicitudes_activas !== false;
+      document.getElementById('cfgContabilidadActiva').checked = negocioConfig.contabilidad_activa !== false;
+
+      cancelarEdicionServicio();
+      cargarServiciosAdmin();
+
+      document.getElementById('cfgExtraConfirmacion').value = negocioConfig.mensaje_whatsapp_confirmacion || '';
+      document.getElementById('cfgExtraSolicitud').value = negocioConfig.mensaje_whatsapp_solicitud || '';
+      document.getElementById('cfgExtraCancelacion').value = negocioConfig.mensaje_whatsapp_cancelacion || '';
+      actualizarPreviewsWhatsapp();
+      iconoSeleccionado = negocioConfig.icono || 'spa';
+      renderizarSelectorIconos();
+      paletaElegida = negocioConfig.paleta || 'marino';
+      construirSelectorPaletas();
+
       if (typeof M !== 'undefined' && M.updateTextFields) M.updateTextFields();
     }
 
     async function guardarConfiguracion() {
       const nombre = document.getElementById('cfgNombre').value.trim();
+      const correo = document.getElementById('cfgCorreo').value.trim();
       const whatsapp = document.getElementById('cfgWhatsapp').value.trim();
       const horarioApertura = document.getElementById('cfgHorarioApertura').value;
       const horarioCierre = document.getElementById('cfgHorarioCierre').value;
-      const colorPrimario = document.getElementById('cfgColor').value;
       const solicitudesActivas = document.getElementById('cfgSolicitudesActivas').checked;
+      const llevaContabilidad = document.getElementById('cfgContabilidadActiva').checked;
 
+      const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!nombre || !horarioApertura || !horarioCierre) {
         M.toast({ html: 'Completa nombre y horario.', classes: 'orange' });
         return;
       }
+      if (!correo || !regexCorreo.test(correo)) {
+        M.toast({ html: 'Ingresa un correo válido.', classes: 'orange' });
+        return;
+      }
+      if (horarioApertura >= horarioCierre) {
+        M.toast({ html: 'El horario de cierre debe ser posterior al de apertura.', classes: 'orange' });
+        return;
+      }
+
+      const mensajeConfirmacion = document.getElementById('cfgExtraConfirmacion').value.trim();
+      const mensajeSolicitud = document.getElementById('cfgExtraSolicitud').value.trim();
+      const mensajeCancelacion = document.getElementById('cfgExtraCancelacion').value.trim();
 
       mostrarCargando('Guardando configuración...');
       try {
         const res = await fetch('/.netlify/functions/actualizar-configuracion', {
           method: 'POST',
           headers: authHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({ nombre, whatsapp, horarioApertura, horarioCierre, colorPrimario, solicitudesActivas })
+          body: JSON.stringify({ nombre, correo, whatsapp, horarioApertura, horarioCierre, paleta: paletaElegida, icono: iconoSeleccionado, solicitudesActivas, contabilidadActiva: llevaContabilidad, mensajeConfirmacion, mensajeSolicitud, mensajeCancelacion })
         });
         const data = await res.json();
         ocultarCargando();
@@ -1234,14 +1653,23 @@
 
         M.toast({ html: 'Configuración guardada', classes: 'green' });
         negocioConfig.nombre = nombre;
+        negocioConfig.correo = correo;
         negocioConfig.whatsapp = whatsapp;
         negocioConfig.horario_apertura = horarioApertura;
         negocioConfig.horario_cierre = horarioCierre;
-        negocioConfig.color_primario = colorPrimario;
         negocioConfig.solicitudes_activas = solicitudesActivas;
+        negocioConfig.mensaje_whatsapp_confirmacion = mensajeConfirmacion;
+        negocioConfig.mensaje_whatsapp_solicitud = mensajeSolicitud;
+        negocioConfig.mensaje_whatsapp_cancelacion = mensajeCancelacion;
+        negocioConfig.contabilidad_activa = llevaContabilidad;
+        negocioConfig.icono = iconoSeleccionado;
+        negocioConfig.paleta = paletaElegida;
+        aplicarIconoNegocio(iconoSeleccionado);
+        aplicarModoContabilidad();
+        renderizarListaCitas();
+
 
         document.getElementById('nombreNegocio').innerText = nombre;
-        aplicarColorNegocio(colorPrimario);
         actualizarVisibilidadSolicitudes(solicitudesActivas);
       } catch (err) {
         ocultarCargando();
@@ -1251,13 +1679,13 @@
 
     let serviciosAdminGlobal = [];
 
-    function abrirGestionServicios() {
+    /*function abrirGestionServicios() {
       document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
       document.getElementById('panelServicios').classList.add('active');
       cancelarEdicionServicio();
       cargarServiciosAdmin();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    }*/
 
     async function cargarServiciosAdmin() {
       const res = await fetch('/.netlify/functions/get-servicios-admin', { headers: authHeaders() });
@@ -1314,7 +1742,7 @@
       document.getElementById('btnGuardarServicio').innerHTML = 'Actualizar Servicio <i class="material-icons right">save</i>';
       document.getElementById('btnCancelarServicio').classList.remove('oculto');
       if (typeof M !== 'undefined' && M.updateTextFields) M.updateTextFields();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('tituloFormServicio').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     async function refrescarServiciosActivos() {
@@ -1398,6 +1826,738 @@
         } else { M.toast({ html: data.mensaje, classes: 'red' }); }
       } catch (err) { ocultarCargando(); M.toast({ html: 'Error de conexión.', classes: 'red' }); }
     }
+
+    let vistaListaActual = 'lista';
+    let mesCalendarioActual = new Date();
+
+    function cambiarVistaLista(vista) {
+      vistaListaActual = vista;
+      document.querySelectorAll('#panelLista .fila-botones .btn-servicio').forEach(b => b.classList.remove('selected'));
+      document.getElementById('vista' + capitalizar(vista) + 'Btn').classList.add('selected');
+
+      document.getElementById('subvistaLista').classList.toggle('oculto', vista !== 'lista');
+      document.getElementById('subvistaMensual').classList.toggle('oculto', vista !== 'mensual');
+      document.getElementById('subvistaSemanal').classList.toggle('oculto', vista !== 'semanal');
+      document.getElementById('subvistaKanban').classList.toggle('oculto', vista !== 'kanban');
+
+      if (vista === 'mensual') renderizarCalendarioMensual();
+      if (vista === 'semanal') renderizarCalendarioSemanal();
+      if (vista === 'kanban') renderizarKanban();
+    }
+
+    const NOMBRES_MESES_CAL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const DIAS_SEMANA_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+    function cambiarMesCalendario(delta) {
+      mesCalendarioActual.setMonth(mesCalendarioActual.getMonth() + delta);
+      renderizarCalendarioMensual();
+    }
+
+    function renderizarCalendarioMensual() {
+      const cont = document.getElementById('containerCalendarioMensual');
+      const anio = mesCalendarioActual.getFullYear();
+      const mes = mesCalendarioActual.getMonth();
+
+      document.getElementById('lblMesCalendario').innerText = `${NOMBRES_MESES_CAL[mes]} ${anio}`;
+
+      const primerDiaMes = new Date(anio, mes, 1);
+      let diaSemanaInicio = primerDiaMes.getDay(); // 0=domingo
+      diaSemanaInicio = diaSemanaInicio === 0 ? 6 : diaSemanaInicio - 1; // convertir a 0=lunes
+
+      const diasEnMes = new Date(anio, mes + 1, 0).getDate();
+      const diasEnMesAnterior = new Date(anio, mes, 0).getDate();
+
+      const hoy = new Date();
+      const esMismoMes = (d) => d.getFullYear() === anio && d.getMonth() === mes;
+
+      // Agrupar citas por día (yyyy-mm-dd) para este mes
+      const citasPorDia = {};
+      citasGlobal.forEach(c => {
+        if (!c.fecha_inicio) return;
+        const f = new Date(c.fecha_inicio);
+        if (f.getFullYear() === anio && f.getMonth() === mes) {
+          const key = f.getDate();
+          (citasPorDia[key] = citasPorDia[key] || []).push(c);
+        }
+      });
+
+      let html = DIAS_SEMANA_CORTOS.map(d => `<div class="cal-dia-header">${d}</div>`).join('');
+
+      // Días del mes anterior (relleno)
+      for (let i = diaSemanaInicio - 1; i >= 0; i--) {
+        html += `<div class="cal-dia otro-mes"><span class="cal-dia-numero">${diasEnMesAnterior - i}</span></div>`;
+      }
+
+      // Días del mes actual
+      for (let dia = 1; dia <= diasEnMes; dia++) {
+        const esHoy = esMismoMes(hoy) && hoy.getDate() === dia;
+        const citasDelDia = citasPorDia[dia] || [];
+        const pad = n => n < 10 ? '0' + n : n;
+        const fechaStr = `${anio}-${pad(mes + 1)}-${pad(dia)}`;
+
+        let citasHtml = citasDelDia.slice(0, 3).map(c => `<div class="cal-cita-punto">${c.nombre}</div>`).join('');
+        if (citasDelDia.length > 3) citasHtml += `<div class="cal-dia-mas">+${citasDelDia.length - 3} más</div>`;
+
+        html += `
+      <div class="cal-dia ${esHoy ? 'hoy' : ''}" onclick="seleccionarDiaCalendario('${fechaStr}')">
+        <span class="cal-dia-numero">${dia}</span>
+        <div class="cal-dia-citas">${citasHtml}</div>
+      </div>
+    `;
+      }
+
+      // Días del mes siguiente (relleno, para completar la última semana)
+      const totalCeldas = diaSemanaInicio + diasEnMes;
+      const celdasFaltantes = (7 - (totalCeldas % 7)) % 7;
+      for (let i = 1; i <= celdasFaltantes; i++) {
+        html += `<div class="cal-dia otro-mes"><span class="cal-dia-numero">${i}</span></div>`;
+      }
+
+      cont.innerHTML = html;
+    }
+
+    function seleccionarDiaCalendario(fechaStr) {
+      resetFormulario();
+      document.getElementById('fechaSolo').value = fechaStr;
+      generarBotonesHora();
+      cambiarTab('agendar');
+    }
+
+    let semanaCalendarioOffset = 0;
+
+    function obtenerInicioSemana(offset) {
+      const ahora = new Date();
+      const diaSemana = ahora.getDay();
+      const diasHastaLunes = (diaSemana === 0) ? 6 : diaSemana - 1;
+      const inicio = new Date(ahora);
+      inicio.setDate(ahora.getDate() - diasHastaLunes + (offset * 7));
+      inicio.setHours(0, 0, 0, 0);
+      return inicio;
+    }
+
+    function cambiarSemanaCalendario(delta) {
+      semanaCalendarioOffset += delta;
+      renderizarCalendarioSemanal();
+    }
+
+    function renderizarCalendarioSemanal() {
+      const cont = document.getElementById('containerCalendarioSemanal');
+      const inicioSemana = obtenerInicioSemana(semanaCalendarioOffset);
+      const finSemana = new Date(inicioSemana);
+      finSemana.setDate(finSemana.getDate() + 7);
+
+      const opcionesFecha = { day: '2-digit', month: '2-digit' };
+      document.getElementById('lblSemanaCalendario').innerText =
+        `${inicioSemana.toLocaleDateString('es-ES', opcionesFecha)} - ${new Date(finSemana.getTime() - 86400000).toLocaleDateString('es-ES', opcionesFecha)}`;
+
+      const apertura = negocioConfig ? parseInt(negocioConfig.horario_apertura.split(':')[0], 10) : 9;
+      const cierre = negocioConfig ? parseInt(negocioConfig.horario_cierre.split(':')[0], 10) : 18;
+
+      const hoy = new Date();
+      const pad = n => n < 10 ? '0' + n : n;
+      const hoyStr = `${hoy.getFullYear()}-${pad(hoy.getMonth() + 1)}-${pad(hoy.getDate())}`;
+
+      const diasSemana = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(inicioSemana);
+        d.setDate(d.getDate() + i);
+        diasSemana.push(d);
+      }
+
+      const citasSemana = citasGlobal.filter(c => {
+        if (!c.fecha_inicio) return false;
+        const f = new Date(c.fecha_inicio);
+        return f >= inicioSemana && f < finSemana;
+      });
+
+      // Por cada día, mapa hora -> {tipo:'start', span, nombre, servicio} | {tipo:'skip'} | undefined (libre)
+      const mapaPorDia = diasSemana.map(d => {
+        const dStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const citasDia = citasSemana.filter(c => {
+          const f = new Date(c.fecha_inicio);
+          return `${f.getFullYear()}-${pad(f.getMonth() + 1)}-${pad(f.getDate())}` === dStr;
+        });
+
+        const estados = {};
+        citasDia.forEach(c => {
+          const f = new Date(c.fecha_inicio);
+          let horaInicio = f.getHours();
+          let duracion = Number(c.tiempo) || 1;
+
+          if (horaInicio < apertura) { duracion -= (apertura - horaInicio); horaInicio = apertura; }
+          let horaFin = horaInicio + duracion;
+          if (horaFin > cierre) horaFin = cierre;
+          const span = horaFin - horaInicio;
+          if (span <= 0) return;
+
+          estados[horaInicio] = { tipo: 'start', span, nombre: c.nombre, servicio: c.servicio };
+          for (let hh = horaInicio + 1; hh < horaFin; hh++) estados[hh] = { tipo: 'skip' };
+        });
+
+        return { dStr, estados };
+      });
+
+      let html = `<div class="cal-sem-esquina" style="grid-column:1; grid-row:1;"></div>`;
+      diasSemana.forEach((d, i) => {
+        const dStr = mapaPorDia[i].dStr;
+        const esHoy = dStr === hoyStr;
+        html += `<div class="cal-sem-header ${esHoy ? 'hoy-col' : ''}" style="grid-column:${i + 2}; grid-row:1;">${DIAS_SEMANA_CORTOS[(d.getDay() + 6) % 7]}<br>${d.getDate()}</div>`;
+      });
+
+      for (let h = apertura; h < cierre; h++) {
+        const filaIndex = (h - apertura) + 2;
+        html += `<div class="cal-sem-hora" style="grid-column:1; grid-row:${filaIndex};">${h < 10 ? '0' + h : h}:00</div>`;
+
+        diasSemana.forEach((d, i) => {
+          const col = i + 2;
+          const dStr = mapaPorDia[i].dStr;
+          const estado = mapaPorDia[i].estados[h];
+          const horaStr = `${h < 10 ? '0' + h : h}:00`;
+
+          if (estado && estado.tipo === 'skip') {
+            return; // ya cubierto por la tarjeta que empezó antes, no se dibuja nada aquí
+          }
+          if (estado && estado.tipo === 'start') {
+            html += `<div class="cal-sem-celda ocupada" style="grid-column:${col}; grid-row:${filaIndex} / span ${estado.span};"><div class="cal-sem-cita">${estado.nombre}<br>${estado.servicio}</div></div>`;
+          } else {
+            html += `<div class="cal-sem-celda" style="grid-column:${col}; grid-row:${filaIndex};" onclick="seleccionarSlotSemanal('${dStr}', '${horaStr}')"></div>`;
+          }
+        });
+      }
+
+      cont.innerHTML = html;
+    }
+
+    function seleccionarSlotSemanal(fechaStr, horaStr) {
+      resetFormulario();
+      document.getElementById('fechaSolo').value = fechaStr;
+      generarBotonesHora();
+      setTimeout(() => {
+        const btn = Array.from(document.querySelectorAll('.btn-hora')).find(b => b.textContent.trim() === horaStr);
+        if (btn && !btn.disabled) btn.click();
+      }, 100);
+      cambiarTab('agendar');
+    }
+
+    let semanaKanbanOffset = 0;
+    let modalidadKanban = 'columnas';
+
+    function cambiarSemanaKanban(delta) {
+      semanaKanbanOffset += delta;
+      renderizarKanban();
+    }
+
+    function cambiarModalidadKanban(modo) {
+      modalidadKanban = modo;
+      document.getElementById('kanbanModoColumnasBtn').classList.toggle('selected', modo === 'columnas');
+      document.getElementById('kanbanModoFilasBtn').classList.toggle('selected', modo === 'filas');
+      document.getElementById('kanbanVistaColumnas').classList.toggle('oculto', modo !== 'columnas');
+      document.getElementById('kanbanVistaFilas').classList.toggle('oculto', modo !== 'filas');
+      renderizarKanban();
+    }
+
+    function renderizarKanban() {
+      const inicioSemana = obtenerInicioSemana(semanaKanbanOffset);
+      const finSemana = new Date(inicioSemana);
+      finSemana.setDate(finSemana.getDate() + 6);
+      const opcionesFecha = { day: '2-digit', month: '2-digit' };
+      document.getElementById('lblSemanaKanban').innerText =
+        `${inicioSemana.toLocaleDateString('es-ES', opcionesFecha)} - ${finSemana.toLocaleDateString('es-ES', opcionesFecha)}`;
+
+      if (modalidadKanban === 'columnas') {
+        renderizarKanbanColumnas(inicioSemana);
+      } else {
+        renderizarKanbanFilas(inicioSemana);
+      }
+    }
+
+    function renderizarKanbanColumnas(inicioSemana) {
+      const cont = document.getElementById('containerKanbanColumnas');
+      const pad = n => n < 10 ? '0' + n : n;
+      const hoy = new Date();
+      const hoyStr = `${hoy.getFullYear()}-${pad(hoy.getMonth() + 1)}-${pad(hoy.getDate())}`;
+
+      let html = '';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(inicioSemana);
+        d.setDate(d.getDate() + i);
+        const dStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const esHoy = dStr === hoyStr;
+
+        const citasDelDia = citasGlobal.filter(c => {
+          if (!c.fecha_inicio) return false;
+          const f = new Date(c.fecha_inicio);
+          return `${f.getFullYear()}-${pad(f.getMonth() + 1)}-${pad(f.getDate())}` === dStr;
+        }).sort((a, b) => new Date(a.fecha_inicio) - new Date(b.fecha_inicio));
+
+        const cardsHtml = citasDelDia.map(c => {
+          const f = new Date(c.fecha_inicio);
+          const horaStr = `${pad(f.getHours())}:${pad(f.getMinutes())}`;
+          return `
+        <div class="kanban-card" onclick="prepararEdicion(${c.id})">
+          <div class="kanban-card-nombre">${c.nombre}</div>
+          <div class="kanban-card-hora">${horaStr} · ${c.servicio}</div>
+        </div>
+      `;
+        }).join('');
+
+        html += `
+      <div class="kanban-columna">
+        <div class="kanban-columna-header ${esHoy ? 'hoy' : ''}">${DIAS_SEMANA_CORTOS[i]}<br>${d.getDate()}</div>
+        ${cardsHtml || '<p class="grey-text center-align" style="font-size:0.7rem;">Sin citas</p>'}
+        <button type="button" class="kanban-add-btn" onclick="seleccionarDiaCalendario('${dStr}')">+ Agregar</button>
+      </div>
+    `;
+      }
+      cont.innerHTML = html;
+    }
+
+    function renderizarKanbanFilas(inicioSemana) {
+      const tabla = document.getElementById('tablaKanbanFilas');
+      const pad = n => n < 10 ? '0' + n : n;
+
+      let filasHtml = '<thead><tr><th>Día</th><th>Cliente</th></tr></thead><tbody>';
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(inicioSemana);
+        d.setDate(d.getDate() + i);
+        const dStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const etiquetaDia = `${DIAS_SEMANA_CORTOS[i]} ${d.getDate()}`;
+
+        const citasDelDia = citasGlobal.filter(c => {
+          if (!c.fecha_inicio) return false;
+          const f = new Date(c.fecha_inicio);
+          return `${f.getFullYear()}-${pad(f.getMonth() + 1)}-${pad(f.getDate())}` === dStr;
+        }).sort((a, b) => new Date(a.fecha_inicio) - new Date(b.fecha_inicio));
+
+        if (citasDelDia.length === 0) {
+          filasHtml += `<tr><td onclick="seleccionarDiaCalendario('${dStr}')">${etiquetaDia}</td><td class="grey-text">Sin citas</td></tr>`;
+        } else {
+          citasDelDia.forEach((c, idx) => {
+            const fIni = new Date(c.fecha_inicio);
+            const fFin = new Date(fIni.getTime() + Number(c.tiempo) * 3600000);
+            const horaIni = `${pad(fIni.getHours())}:${pad(fIni.getMinutes())}`;
+            const horaFin = `${pad(fFin.getHours())}:${pad(fFin.getMinutes())}`;
+            const infoCliente = `<strong>${c.nombre}</strong> — ${horaIni} a ${horaFin} · ${c.servicio}`;
+
+            if (idx === 0) {
+              filasHtml += `<tr><td rowspan="${citasDelDia.length}" onclick="seleccionarDiaCalendario('${dStr}')">${etiquetaDia}</td><td onclick="prepararEdicion(${c.id})">${infoCliente}</td></tr>`;
+            } else {
+              filasHtml += `<tr><td onclick="prepararEdicion(${c.id})">${infoCliente}</td></tr>`;
+            }
+          });
+        }
+      }
+
+      filasHtml += '</tbody>';
+      tabla.innerHTML = filasHtml;
+    }
+
+    async function cambiarPin() {
+      const pinActual = document.getElementById('pinActual').value.trim();
+      const pinNuevo = document.getElementById('pinNuevo').value.trim();
+      const pinNuevoConfirmar = document.getElementById('pinNuevoConfirmar').value.trim();
+
+      if (!pinActual || !pinNuevo || !pinNuevoConfirmar) {
+        M.toast({ html: 'Completa los 3 campos.', classes: 'orange' });
+        return;
+      }
+      if (!/^\d{4,6}$/.test(pinNuevo)) {
+        M.toast({ html: 'El nuevo PIN debe tener de 4 a 6 números.', classes: 'orange' });
+        return;
+      }
+      if (pinNuevo !== pinNuevoConfirmar) {
+        M.toast({ html: 'Los PIN nuevos no coinciden.', classes: 'orange' });
+        return;
+      }
+
+      mostrarCargando('Cambiando PIN...');
+      try {
+        const res = await fetch('/.netlify/functions/cambiar-pin', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ pinActual, pinNuevo })
+        });
+        const data = await res.json();
+        ocultarCargando();
+
+        if (!data.exito) {
+          M.toast({ html: data.mensaje, classes: 'red' });
+          return;
+        }
+
+        M.toast({ html: 'PIN actualizado correctamente', classes: 'green' });
+        document.getElementById('pinActual').value = '';
+        document.getElementById('pinNuevo').value = '';
+        document.getElementById('pinNuevoConfirmar').value = '';
+      } catch (err) {
+        ocultarCargando();
+        M.toast({ html: 'Error de conexión.', classes: 'red' });
+      }
+    }
+
+    function enlaceWhatsapp(telefono, mensaje) {
+      if (!telefono) return null;
+      const digitos = String(telefono).replace(/[^\d]/g, '');
+      if (!digitos) return null;
+      return `https://wa.me/${digitos}?text=${encodeURIComponent(mensaje || '')}`;
+    }
+
+    function aplicarPlantillaWhatsapp(plantilla, datos) {
+      return plantilla
+        .replace(/{nombre}/g, datos.nombre || '')
+        .replace(/{servicio}/g, datos.servicio || '')
+        .replace(/{fecha}/g, datos.fecha || '')
+        .replace(/{hora}/g, datos.hora || '')
+        .replace(/{negocio}/g, negocioConfig?.nombre || '');
+    }
+
+    const FRASES_DEFECTO = {
+      confirmacion: 'Hola {nombre}, te escribo para confirmar tu cita de {servicio} el {fecha} a las {hora}.',
+      solicitud: 'Hola {nombre}, vi tu solicitud de cita para {servicio} el {fecha} a las {hora}.',
+      cancelacion: 'Hola {nombre}, tu solicitud de cita para {servicio} el {fecha} a las {hora} fue cancelada.'
+    };
+    let frasesBase = { ...FRASES_DEFECTO };
+
+    let novedadesApp = [];
+
+    function ultimaNovedadVista() {
+      try { return Number(localStorage.getItem('novedad_vista_' + slugActual)) || 0; } catch (e) { return 0; }
+    }
+
+    async function cargarContenidoApp() {
+      try {
+        const res = await fetch('/.netlify/functions/get-contenido-app', { headers: authHeaders() });
+        const data = await res.json();
+        if (!data.ok) return;
+        frasesBase = { ...FRASES_DEFECTO, ...data.frases };
+        novedadesApp = data.novedades || [];
+        const maxId = novedadesApp.reduce((m, n) => Math.max(m, n.id), 0);
+        const punto = document.getElementById('puntoNovedades');
+        if (punto) punto.style.display = maxId > ultimaNovedadVista() ? 'block' : 'none';
+      } catch (e) { /* si falla, se usa el texto original */ }
+    }
+
+    function abrirNovedades() {
+      document.getElementById('modalNovedades').classList.add('activo');
+      const visto = ultimaNovedadVista();
+      document.getElementById('listaNovedadesApp').innerHTML = novedadesApp.length
+        ? novedadesApp.map(n => `
+          <div style="border-left:3px solid var(--primary); padding:2px 0 2px 10px; margin:12px 0;">
+            <strong>${escAyuda(n.titulo)}</strong>
+            ${n.id > visto ? '<span class="chip-estado nuevo">Nuevo</span>' : ''}
+            <div class="grey-text" style="font-size:.75rem;">${fechaCorta(n.creado_en)}</div>
+            <div style="font-size:.9rem;">${conSaltos(n.texto)}</div>
+          </div>`).join('')
+        : '<p class="grey-text">Aún no hay novedades.</p>';
+      const maxId = novedadesApp.reduce((m, n) => Math.max(m, n.id), 0);
+      try { localStorage.setItem('novedad_vista_' + slugActual, String(maxId)); } catch (e) { }
+      const punto = document.getElementById('puntoNovedades');
+      if (punto) punto.style.display = 'none';
+    }
+
+    function cerrarNovedades() {
+      document.getElementById('modalNovedades').classList.remove('activo');
+    }
+
+    const FRASES_BASE = {
+      confirmacion: (extra) => frasesBase.confirmacion + (extra ? ' ' + extra : ''),
+      solicitud: (extra) => frasesBase.solicitud + (extra ? ' ' + extra : ''),
+      cancelacion: (extra) => frasesBase.cancelacion + (extra ? ' ' + extra : '')
+    };
+
+    function construirMensajeWa(tipo, datosCita) {
+      const extra = negocioConfig?.[`mensaje_whatsapp_${tipo}`] || '';
+      const plantilla = FRASES_BASE[tipo](extra);
+      return aplicarPlantillaWhatsapp(plantilla, datosCita);
+    }
+
+    function actualizarPreviewsWhatsapp() {
+      const ejemplo = { nombre: 'Ana', servicio: 'tu servicio', fecha: '10/10', hora: '3:00 PM' };
+      const extraConf = document.getElementById('cfgExtraConfirmacion').value.trim();
+      const extraSol = document.getElementById('cfgExtraSolicitud').value.trim();
+      const extraCan = document.getElementById('cfgExtraCancelacion').value.trim();
+
+      document.getElementById('previewConfirmacion').innerText = aplicarPlantillaWhatsapp(FRASES_BASE.confirmacion(extraConf), ejemplo);
+      document.getElementById('previewSolicitud').innerText = aplicarPlantillaWhatsapp(FRASES_BASE.solicitud(extraSol), ejemplo);
+      document.getElementById('previewCancelacion').innerText = aplicarPlantillaWhatsapp(FRASES_BASE.cancelacion(extraCan), ejemplo);
+    }
+
+    function contabilidadActiva() {
+      return negocioConfig?.contabilidad_activa !== false;
+    }
+
+    function aplicarModoContabilidad() {
+      const activa = contabilidadActiva();
+      document.getElementById('filaCobro').style.display = activa ? '' : 'none';
+      document.getElementById('tabContabilidad').style.display = activa ? '' : 'none';
+    }
+
+    function mostrarDuracionLibre(horas) {
+      const cont = document.getElementById('duracionLibre');
+      const input = document.getElementById('duracionLibreInput');
+      if (horas === null) {
+        cont.classList.add('oculto');
+        input.value = '';
+        return;
+      }
+      cont.classList.remove('oculto');
+      input.value = horas;
+    }
+
+    function cambiarDuracionLibre(valor) {
+      const horas = Number(valor);
+      duracionSeleccionada = horas > 0 ? horas : null;
+      document.querySelectorAll('#panelAgendar .btn-duracion').forEach(b => {
+        b.classList.toggle('selected', b.dataset.valor === String(horas));
+      });
+    }
+
+    const ICONOS_NEGOCIO = [
+      { nombre: 'spa', etiqueta: 'Spa y bienestar' },
+      { nombre: 'content_cut', etiqueta: 'Barbería y peluquería' },
+      { nombre: 'face', etiqueta: 'Belleza y estética' },
+      { nombre: 'brush', etiqueta: 'Tatuajes y arte' },
+      { nombre: 'palette', etiqueta: 'Maquillaje y color' },
+      { nombre: 'local_hospital', etiqueta: 'Salud y consultorio' },
+      { nombre: 'fitness_center', etiqueta: 'Entrenamiento' },
+      { nombre: 'pets', etiqueta: 'Mascotas' },
+      { nombre: 'child_care', etiqueta: 'Niños' },
+      { nombre: 'school', etiqueta: 'Clases y asesorías' },
+      { nombre: 'camera_alt', etiqueta: 'Fotografía' },
+      { nombre: 'music_note', etiqueta: 'Música' },
+      { nombre: 'directions_car', etiqueta: 'Autos' },
+      { nombre: 'build', etiqueta: 'Reparaciones' },
+      { nombre: 'restaurant', etiqueta: 'Comida' },
+      { nombre: 'store', etiqueta: 'Otro negocio' }
+    ];
+
+    let iconoSeleccionado = 'spa';
+
+    function aplicarIconoNegocio(icono) {
+      const el = document.getElementById('iconoNegocio');
+      if (el) el.textContent = icono || 'spa';
+    }
+
+    function renderizarSelectorIconos() {
+      const cont = document.getElementById('selectorIconos');
+      cont.innerHTML = ICONOS_NEGOCIO.map(i => `
+    <button type="button" class="opcion-icono ${i.nombre === iconoSeleccionado ? 'selected' : ''}" title="${i.etiqueta}" onclick="seleccionarIcono('${i.nombre}')">
+      <i class="material-icons">${i.nombre}</i>
+    </button>
+  `).join('');
+    }
+
+    function seleccionarIcono(nombre) {
+      iconoSeleccionado = nombre;
+      renderizarSelectorIconos();
+    }
+
+    const SECCIONES_CONFIG = [
+      { id: 'cfgSecNegocio', icono: 'store', texto: 'Negocio', buscar: () => document.getElementById('cfgNombre')?.closest('.card-panel-app') },
+      { id: 'cfgSecHorario', icono: 'schedule', texto: 'Horario', buscar: () => document.getElementById('cfgHorarioApertura')?.closest('.row') },
+      { id: 'cfgSecApariencia', icono: 'palette', texto: 'Apariencia', buscar: () => document.getElementById('paletasGrid')?.closest('.card-panel-app') },
+      { id: 'cfgSecFunciones', icono: 'toggle_on', texto: 'Funciones', buscar: () => document.getElementById('cfgSolicitudesActivas')?.closest('.switch')?.parentElement },
+      { id: 'cfgSecMensajes', icono: 'chat', texto: 'WhatsApp', buscar: () => document.getElementById('cfgExtraConfirmacion')?.closest('.card-panel-app') },
+      { id: 'cfgSecServicios', icono: 'design_services', texto: 'Servicios', buscar: () => document.getElementById('servNombre')?.closest('.card-panel-app') },
+      { id: 'cfgSecPin', icono: 'lock', texto: 'PIN', buscar: () => document.getElementById('pinActual')?.closest('.card-panel-app') }
+    ];
+
+    function construirMenuConfig() {
+      const menu = document.getElementById('menuConfig');
+      if (!menu) return;
+      const disponibles = SECCIONES_CONFIG.filter(s => {
+        const el = s.buscar();
+        if (!el) return false;
+        el.id = s.id;
+        el.classList.add('ancla-config');
+        return true;
+      });
+      menu.innerHTML = disponibles.map(s => `
+    <button type="button" class="chip-config" onclick="irASeccionConfig('${s.id}')">
+      <i class="material-icons">${s.icono}</i>${s.texto}
+    </button>`).join('');
+    }
+
+    function irASeccionConfig(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    const PALETAS_APP = [
+      { id: 'marino', nombre: 'Marino', color: '#1B2A5C' },
+      { id: 'azul', nombre: 'Azul', color: '#1E40AF' },
+      { id: 'esmeralda', nombre: 'Esmeralda', color: '#047857' },
+      { id: 'morado', nombre: 'Morado', color: '#6D28D9' },
+      { id: 'vino', nombre: 'Vino', color: '#8E1B3A' },
+      { id: 'grafito', nombre: 'Grafito', color: '#212121' },
+      { id: 'ambar', nombre: 'Ámbar', color: '#FFC107' },
+      { id: 'naranja', nombre: 'Naranja', color: '#EA580C' }
+    ];
+    let paletaElegida = 'marino';
+
+    function aplicarPaleta(id) {
+      paletaElegida = PALETAS_APP.some(p => p.id === id) ? id : 'marino';
+      document.documentElement.dataset.paleta = paletaElegida;
+      document.querySelectorAll('.paleta-op').forEach(el =>
+        el.classList.toggle('activa', el.dataset.id === paletaElegida));
+    }
+
+    function construirSelectorPaletas() {
+      const grid = document.getElementById('paletasGrid');
+      if (!grid) return;
+      grid.innerHTML = PALETAS_APP.map(p => `
+    <div class="paleta-op" data-id="${p.id}" onclick="aplicarPaleta('${p.id}')">
+      <div class="muestra" style="background:${p.color}"></div>${p.nombre}
+    </div>`).join('');
+      aplicarPaleta(paletaElegida);
+    }
+
+    function escAyuda(t) {
+      return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function conSaltos(t) { return escAyuda(t).replace(/\n/g, '<br>'); }
+    function fechaCorta(f) { return new Date(f).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }); }
+
+    let casosAbiertosAyuda = new Set();
+
+    async function abrirAyuda() {
+      document.getElementById('modalAyuda').classList.add('activo');    
+      await cargarAyuda();
+    }
+    function cerrarAyuda() {
+      document.getElementById('modalAyuda').classList.remove('activo');
+      revisarAyudaPendiente();
+    }
+    function alternarCasoAyuda(id, abierto) {
+      if (abierto) casosAbiertosAyuda.add(id); else casosAbiertosAyuda.delete(id);
+    }
+
+    async function cargarAyuda() {
+      try {
+        const r = await fetch('/.netlify/functions/get-soporte', { headers: authHeaders() });
+        const d = await r.json();
+        if (!d.ok) { M.toast({ html: d.error || 'No se pudo cargar la ayuda', classes: 'red' }); return; }
+
+        const nombre = (negocioConfig && negocioConfig.nombre) || '';
+        const correo = (negocioConfig && negocioConfig.correo) || '';
+        const texto = `Hola, soy ${nombre}${correo ? ' (' + correo + ')' : ''}. Necesito ayuda con: `;
+        document.getElementById('btnAyudaWa').href = `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(texto)}`;
+        document.getElementById('ayudaHorario').textContent = d.horario ? 'Atención: ' + d.horario : '';
+
+        document.getElementById('ayudaFaq').innerHTML = d.faq.map(f =>
+          `<details class="faq-item"><summary>${escAyuda(f.pregunta)}</summary><p>${conSaltos(f.respuesta)}</p></details>`
+        ).join('') || '<p class="grey-text">Pronto agregaremos respuestas.</p>';
+
+        pintarCasosAyuda(d.casos);
+        const punto = document.getElementById('puntoAyuda');
+        if (punto) punto.style.display = 'none';
+      } catch (e) {
+        M.toast({ html: 'No se pudo cargar la ayuda', classes: 'red' });
+      }
+    }
+
+    function pintarCasosAyuda(casos) {
+      const hayAbierto = casos.some(c => c.estado === 'abierto');
+      document.getElementById('ayudaNueva').style.display = hayAbierto ? 'none' : 'block';
+      document.getElementById('ayudaCasos').innerHTML = casos.map(c => `
+    <details class="caso-ayuda" ${casosAbiertosAyuda.has(c.id) ? 'open' : ''} ontoggle="alternarCasoAyuda(${c.id}, this.open)">
+      <summary>
+        <strong>${escAyuda(c.asunto)}</strong>
+        <span class="chip-estado ${c.estado}">${c.estado === 'abierto' ? 'Abierto' : 'Cerrado'}</span>
+        ${c.pendiente_negocio ? '<span class="chip-estado nuevo">Nueva respuesta</span>' : ''}
+      </summary>
+      ${c.mensajes.map(m => `
+        <div class="burbuja ${m.autor}">${conSaltos(m.texto)}
+          <small>${m.autor === 'master' ? 'Soporte' : 'Tú'} · ${fechaCorta(m.creado_en)}</small>
+        </div>`).join('')}
+      ${c.estado === 'cerrado'
+          ? '<p class="grey-text" style="font-size:.8rem;">Caso cerrado. Si sigues con este mismo tema, escribe aquí y se reabre. Para otro tema usa Nueva consulta.</p>'
+          : ''}
+      <textarea id="respCaso-${c.id}" class="browser-default campo-ayuda" rows="2" placeholder="Escribe tu respuesta"></textarea>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button class="btn teal" style="border-radius:10px;" onclick="enviarMensajeSoporte(${c.id})">Enviar</button>
+        ${c.estado === 'abierto' ? `<button class="btn-flat" onclick="cerrarCasoAyuda(${c.id})">Ya quedó resuelto</button>` : ''}
+      </div>
+    </details>`).join('') || '<p class="grey-text">Aún no tienes consultas.</p>';
+    }
+
+    async function enviarMensajeSoporte(casoId) {
+      const esRespuesta = !!casoId;
+      const asunto = esRespuesta ? '' : document.getElementById('ayudaAsunto').value.trim();
+      const campo = document.getElementById(esRespuesta ? 'respCaso-' + casoId : 'ayudaMensaje');
+      const mensaje = campo.value.trim();
+
+      if (!esRespuesta && (asunto.length < 3 || mensaje.length < 10)) {
+        M.toast({ html: 'Escribe un asunto y un mensaje de al menos 10 caracteres.', classes: 'orange' });
+        return;
+      }
+      if (esRespuesta && mensaje.length < 2) {
+        M.toast({ html: 'Escribe tu respuesta.', classes: 'orange' });
+        return;
+      }
+
+      try {
+        const r = await fetch('/.netlify/functions/enviar-mensaje-soporte', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ caso_id: casoId || null, asunto, mensaje })
+        });
+        const d = await r.json();
+        if (!d.ok) { M.toast({ html: d.error, classes: 'red' }); return; }
+        campo.value = '';
+        if (!esRespuesta) document.getElementById('ayudaAsunto').value = '';
+        if (d.caso_id) casosAbiertosAyuda.add(d.caso_id);
+        M.toast({ html: 'Enviado. Te responderemos pronto.', classes: 'green' });
+        await cargarAyuda();
+      } catch (e) {
+        M.toast({ html: 'Error de conexión. Intenta de nuevo.', classes: 'red' });
+      }
+    }
+
+    async function cerrarCasoAyuda(id) {
+      if (!confirm('¿Se resolvió tu consulta? Se cerrará este caso.')) return;
+      try {
+        const r = await fetch('/.netlify/functions/enviar-mensaje-soporte', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ accion: 'cerrar', caso_id: id })
+        });
+        const d = await r.json();
+        if (!d.ok) { M.toast({ html: d.error, classes: 'red' }); return; }
+        M.toast({ html: 'Caso cerrado. ¡Gracias!', classes: 'green' });
+        await cargarAyuda();
+      } catch (e) {
+        M.toast({ html: 'Error de conexión.', classes: 'red' });
+      }
+    }
+
+    async function revisarAyudaPendiente() {
+      try {
+        const r = await fetch('/.netlify/functions/get-soporte?contar=1', { headers: authHeaders() });
+        const d = await r.json();
+        const punto = document.getElementById('puntoAyuda');        
+        if (punto) punto.style.display = d.ok && d.pendientes > 0 ? 'block' : 'none';
+      } catch (e) { }
+    }
+    // setInterval(() => { if (typeof token !== 'undefined' && token) revisarAyudaPendiente(); }, 300000);
+
+    /* Registro automático de errores */
+    function reportarError(origen, mensaje, detalle) {
+      try {
+        fetch('/.netlify/functions/registrar-error', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ origen, mensaje: String(mensaje || '').slice(0, 300), detalle: String(detalle || '').slice(0, 2000) }),
+          keepalive: true
+        }).catch(() => { });
+      } catch (e) { }
+    }
+    window.addEventListener('error', e => reportarError('frontend', e.message, `${e.filename}:${e.lineno}:${e.colno}`));
+    window.addEventListener('unhandledrejection', e => {
+      const r = e.reason;
+      reportarError('frontend', (r && r.message) || r, r && r.stack);
+    });
   </script>
 </body>
 

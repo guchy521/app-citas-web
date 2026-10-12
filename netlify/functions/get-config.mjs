@@ -11,12 +11,13 @@ export default async (req) => {
 
   try {
     const [config] = await sql`
-      SELECT nombre, whatsapp, horario_apertura, horario_cierre,
-             intervalo_turnos_minutos, anticipacion_minima_horas,
-             dias_max_anticipacion, moneda, color_primario, solicitudes_activas
-      FROM negocios
-      WHERE id = ${sesion.negocio_id}
-    `;
+  SELECT nombre, correo, whatsapp, horario_apertura, horario_cierre,
+         intervalo_turnos_minutos, anticipacion_minima_horas,
+         dias_max_anticipacion, moneda, color_primario, icono, paleta, solicitudes_activas, contabilidad_activa,
+         mensaje_whatsapp_confirmacion, mensaje_whatsapp_solicitud, mensaje_whatsapp_cancelacion
+  FROM negocios
+  WHERE id = ${sesion.negocio_id}
+`;
 
     return new Response(JSON.stringify({ ok: true, config }), {
       status: 200,

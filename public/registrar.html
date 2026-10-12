@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Registrar Negocio</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="/estilos.css">
+</head>
+
+<body>
+
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="preloader-wrapper big active">
+            <div class="spinner-layer spinner-white-only">
+                <div class="circle-clipper left">
+                    <div class="circle"></div>
+                </div>
+                <div class="gap-patch">
+                    <div class="circle"></div>
+                </div>
+                <div class="circle-clipper right">
+                    <div class="circle"></div>
+                </div>
+            </div>
+        </div>
+        <p id="loadingText" style="margin-top:15px; font-weight:600;">Procesando...</p>
+    </div>
+
+    <div class="container" style="max-width:420px; margin-top:50px;">
+
+        <div id="vistaFormulario" class="card-panel-app z-depth-1">
+            <div style="text-align:center; margin-bottom:14px;">
+                <div class="brand-logo" style="margin:0 auto 8px;"><i class="material-icons">store</i></div>
+                <h5 class="teal-text text-darken-2" style="font-weight:bold; margin:0;">Registra tu negocio</h5>
+                <p class="grey-text" style="font-size:0.85rem; margin-top:6px;">Crea tu acceso gratis en segundos</p>
+            </div>
+
+            <div class="input-field">
+                <input type="text" id="nombreNegocio">
+                <label for="nombreNegocio" class="active">Nombre de tu negocio</label>
+            </div>
+
+            <div class="input-field">
+                <input type="email" id="correo">
+                <label for="correo" class="active">Tu correo (para recuperar tu acceso)</label>
+            </div>
+
+            <div class="input-field">
+                <input type="password" id="pin" inputmode="numeric" maxlength="6">
+                <label for="pin" class="active">Crea un PIN (4 a 6 dígitos)</label>
+            </div>
+
+            <div class="row" style="margin-bottom:0;">
+                <div class="input-field col s6">
+                    <input type="time" id="horarioApertura" value="09:00">
+                    <label for="horarioApertura" class="active">Apertura</label>
+                </div>
+                <div class="input-field col s6">
+                    <input type="time" id="horarioCierre" value="18:00">
+                    <label for="horarioCierre" class="active">Cierre</label>
+                </div>
+            </div>
+
+            <button class="btn waves-effect waves-light teal btn-large"
+                style="margin-top:15px; border-radius:10px; width:100%; font-weight:bold;" onclick="registrarNegocio()">
+                Crear mi cuenta <i class="material-icons right">arrow_forward</i>
+            </button>
+            <p id="mensajeError" style="color:#c62828; text-align:center; margin-top:10px; font-size:0.9rem;"></p>
+        </div>
+
+        <div id="vistaExito" class="card-panel-app z-depth-1 oculto" style="text-align:center; padding:30px 20px;">
+            <i class="material-icons" style="font-size:3.5rem; color:#2e7d32;">check_circle</i>
+            <h5 class="teal-text text-darken-2" style="font-weight:bold; margin-top:10px;">¡Listo!</h5>
+            <p class="grey-text" style="margin-bottom:6px;">Este es tu usuario para entrar:</p>
+            <div class="link-publico-box" id="slugGenerado"
+                style="text-align:center; font-weight:700; font-size:1.2rem;"></div>
+            <button type="button" id="btnCopiarUsuario" class="btn-flat teal-text" onclick="copiarUsuario()">
+                <i class="material-icons left">content_copy</i>Copiar usuario
+            </button>
+            <p class="grey-text" style="font-size:0.85rem;">Guarda tu usuario y tu PIN: los necesitas cada vez que
+                entres. Por seguridad, el PIN no se puede volver a ver.</p>
+            <a id="btnIrLogin" href="/index.html" class="btn waves-effect waves-light teal"
+                style="border-radius:10px; margin-top:10px;">
+                Iniciar sesión <i class="material-icons right">login</i>
+            </a>
+        </div>
+
+    </div>
+
+    <script>
+        function mostrarCargando(texto) {
+            document.getElementById('loadingText').innerText = texto || 'Procesando...';
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+        function ocultarCargando() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof M !== 'undefined' && M.updateTextFields) M.updateTextFields();
+        });
+
+        function copiarUsuario() {
+            const texto = document.getElementById('slugGenerado').innerText;
+            const btn = document.getElementById('btnCopiarUsuario');
+            const ok = () => { btn.innerHTML = '<i class="material-icons left">check</i>¡Copiado!'; };
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(texto).then(ok).catch(() => window.prompt('Copia tu usuario:', texto));
+            } else {
+                window.prompt('Copia tu usuario:', texto);
+            }
+        }
+
+        async function registrarNegocio() {
+            const nombreNegocio = document.getElementById('nombreNegocio').value.trim();
+            const correo = document.getElementById('correo').value.trim();
+            const pin = document.getElementById('pin').value.trim();
+            const horarioApertura = document.getElementById('horarioApertura').value;
+            const horarioCierre = document.getElementById('horarioCierre').value;
+            const mensajeEl = document.getElementById('mensajeError');
+            mensajeEl.innerText = '';
+
+            if (!nombreNegocio || nombreNegocio.length < 2) { mensajeEl.innerText = 'Ingresa el nombre de tu negocio.'; return; }
+            const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!correo || !regexCorreo.test(correo)) { mensajeEl.innerText = 'Ingresa un correo válido.'; return; }
+            if (!/^\d{4,6}$/.test(pin)) { mensajeEl.innerText = 'El PIN debe tener de 4 a 6 números.'; return; }
+            if (!horarioApertura || !horarioCierre) { mensajeEl.innerText = 'Selecciona tu horario.'; return; }
+            if (horarioApertura >= horarioCierre) { mensajeEl.innerText = 'El horario de cierre debe ser posterior al de apertura.'; return; }
+
+            mostrarCargando('Creando tu negocio...');
+            try {
+                const res = await fetch('/.netlify/functions/registrar-negocio', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nombreNegocio, correo, pin, horarioApertura, horarioCierre })
+                });
+                const data = await res.json();
+                ocultarCargando();
+
+                if (!data.exito) {
+                    mensajeEl.innerText = data.mensaje;
+                    return;
+                }
+
+                document.getElementById('vistaFormulario').classList.add('oculto');
+                document.getElementById('vistaExito').classList.remove('oculto');
+                document.getElementById('slugGenerado').innerText = data.slug;
+                document.getElementById('btnIrLogin').href = '/index.html?usuario=' + encodeURIComponent(data.slug);
+            } catch (err) {
+                ocultarCargando();
+                mensajeEl.innerText = 'Error de conexión. Intenta de nuevo.';
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1 @@
+ALTER TABLE negocios ADD COLUMN IF NOT EXISTS mensaje_whatsapp_solicitud TEXT;

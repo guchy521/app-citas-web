@@ -1,8 +1,12 @@
-import postgres from "postgres";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
+import { sql } from "./utils/negocio.mjs";
 
-const sql = postgres(process.env.NETLIFY_DB_URL);
+const MAX_INTENTOS = 5;
+const MINUTOS_BLOQUEO = 15;
+
+const responder = (status, cuerpo) =>
+  new Response(JSON.stringify(cuerpo), { status, headers: { "Content-Type": "application/json" } });
 
 function verificarPin(pinIngresado, hashGuardado) {
   const [salt, hashOriginal] = hashGuardado.split(":");
@@ -12,34 +16,58 @@ function verificarPin(pinIngresado, hashGuardado) {
 
 export default async (req) => {
   try {
-    if (req.method !== "POST") {
-      return new Response(JSON.stringify({ ok: false, error: "Método no permitido" }), { status: 405 });
-    }
+    if (req.method !== "POST") return responder(405, { ok: false, error: "Método no permitido" });
 
     const { slug, pin } = await req.json();
-    if (!slug || !pin) {
-      return new Response(JSON.stringify({ ok: false, error: "Faltan datos" }), { status: 400 });
-    }
+    if (!slug || !pin) return responder(400, { ok: false, error: "Faltan datos" });
 
     const [negocio] = await sql`
-      SELECT id, admin_pin_hash FROM negocios WHERE slug = ${slug}
+      SELECT id, admin_pin_hash, intentos_pin_fallidos, suspendido, debe_cambiar_pin,
+             CEIL(EXTRACT(EPOCH FROM (pin_bloqueado_hasta - now())) / 60)::int AS minutos_restantes,
+             (pin_bloqueado_hasta IS NOT NULL AND pin_bloqueado_hasta > now()) AS bloqueado
+      FROM negocios WHERE slug = ${slug}
     `;
 
     if (!negocio || !negocio.admin_pin_hash) {
-      return new Response(JSON.stringify({ ok: false, error: "Negocio no encontrado o sin PIN configurado" }), { status: 404 });
+      return responder(404, { ok: false, error: "Negocio no encontrado o sin PIN configurado" });
     }
 
-    if (!verificarPin(pin, negocio.admin_pin_hash)) {
-      return new Response(JSON.stringify({ ok: false, error: "PIN incorrecto" }), { status: 401 });
+    if (negocio.suspendido) {
+      return responder(403, { ok: false, error: "Esta cuenta está suspendida. Contáctanos para reactivarla." });
     }
 
-    const token = jwt.sign({ negocio_id: negocio.id }, process.env.JWT_SECRET, { expiresIn: "6h" });
+    if (negocio.bloqueado) {
+      return responder(429, {
+        ok: false,
+        error: `Demasiados intentos. Espera ${negocio.minutos_restantes} minuto(s) e inténtalo de nuevo.`
+      });
+    }
 
-    return new Response(JSON.stringify({ ok: true, token }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" }
-    });
+    if (!verificarPin(String(pin), negocio.admin_pin_hash)) {
+      const [r] = await sql`
+        UPDATE negocios SET
+          intentos_pin_fallidos = CASE WHEN intentos_pin_fallidos + 1 >= ${MAX_INTENTOS} THEN 0 ELSE intentos_pin_fallidos + 1 END,
+          pin_bloqueado_hasta = CASE WHEN intentos_pin_fallidos + 1 >= ${MAX_INTENTOS}
+                                     THEN now() + make_interval(mins => ${MINUTOS_BLOQUEO})
+                                     ELSE pin_bloqueado_hasta END
+        WHERE id = ${negocio.id}
+        RETURNING intentos_pin_fallidos
+      `;
+      if (r.intentos_pin_fallidos === 0) {
+        return responder(429, {
+          ok: false,
+          error: `Demasiados intentos. Por seguridad, espera ${MINUTOS_BLOQUEO} minutos e inténtalo de nuevo.`
+        });
+      }
+      const quedan = MAX_INTENTOS - r.intentos_pin_fallidos;
+      return responder(401, { ok: false, error: `PIN incorrecto. Te quedan ${quedan} intento(s).` });
+    }
+
+    await sql`UPDATE negocios SET intentos_pin_fallidos = 0, pin_bloqueado_hasta = NULL WHERE id = ${negocio.id}`;
+
+    const token = jwt.sign({ negocio_id: negocio.id }, process.env.JWT_SECRET, { expiresIn: "6h" });    
+    return responder(200, { ok: true, token, debe_cambiar_pin: negocio.debe_cambiar_pin });
   } catch (err) {
-    return new Response(JSON.stringify({ ok: false, error: err.message }), { status: 500 });
+    return responder(500, { ok: false, error: err.message });
   }
 };

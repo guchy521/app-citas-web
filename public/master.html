@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Panel maestro</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <style>
+    body {
+      background: #f4f6f8;
+      padding: 16px;
+    }
+
+    .caja {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .tarjeta {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+    }
+
+    .resumen {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .resumen .tarjeta {
+      text-align: center;
+      margin: 0;
+    }
+
+    .resumen b {
+      display: block;
+      font-size: 1.6rem;
+    }
+
+    .resumen span {
+      font-size: .8rem;
+      color: #616161;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .fila-neg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .fila-neg h6 {
+      margin: 0 0 4px;
+      font-weight: 700;
+    }
+
+    .meta {
+      font-size: .85rem;
+      color: #616161;
+    }
+
+    .etq {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: .75rem;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .etq.rojo {
+      background: #fdecea;
+      color: #b71c1c;
+    }
+
+    .etq.naranja {
+      background: #fff3e0;
+      color: #e65100;
+    }
+
+    .etq.azul {
+      background: #e8ecf7;
+      color: #111d40;
+    }
+
+    .etq.verde {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .acciones button,
+    .btn-mini {
+      margin: 2px;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #e8ecf7;
+      color: #111d40;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: .85rem;
+    }
+
+    .acciones button.peligro,
+    .btn-mini.peligro {
+      background: #fdecea;
+      color: #b71c1c;
+    }
+
+    .pestanas {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pestana {
+      border: none;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #fff;
+      color: #111d40;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
+    }
+
+    .pestana.activa {
+      background: #1B2A5C;
+      color: #fff;
+    }
+
+    .campo {
+      width: 100%;
+      border: 1px solid #cfd8dc;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 16px;
+      margin-bottom: 8px;
+      box-sizing: border-box;
+      background: #fff;
+      font-family: inherit;
+    }
+
+    .seccion {
+      display: none;
+    }
+
+    .seccion.activa {
+      display: block;
+    }
+
+    .cuerpo-msg {
+      white-space: pre-wrap;
+      margin: 6px 0;
+    }
+
+    .detalle-error {
+      font-size: .78rem;
+      color: #616161;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .burbuja {
+      padding: 8px 10px;
+      border-radius: 12px;
+      margin: 6px 0;
+      font-size: .92rem;
+      max-width: 88%;
+      white-space: pre-wrap;
+    }
+
+    .burbuja.negocio {
+      background: #eceff1;
+      margin-right: auto;
+    }
+
+    .burbuja.master {
+      background: #e8ecf7;
+      margin-left: auto;
+    }
+
+    .burbuja small {
+      display: block;
+      color: #757575;
+      font-size: .7rem;
+      margin-top: 2px;
+    }
+
+    .barra-sup {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .barra-sup .btn-flat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 10px;
+    }
+
+    #msg {
+      min-height: 20px;
+      font-weight: 600;
+    }
+
+    @media (max-width:520px) {
+      .resumen {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    [type="checkbox"].filled-in:not(:checked)+span:not(.lever):before {
+      border: 2px solid #1B2A5C;
+    }
+
+    [type="checkbox"].filled-in:checked+span:not(.lever):after {
+      background-color: #1B2A5C;
+      border-color: #1B2A5C;
+    }
+
+    [type="checkbox"].filled-in+span:not(.lever) {
+      font-weight: 600;
+      color: #263238;
+      padding-left: 30px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="caja">
+
+    <div id="vistaLogin" class="tarjeta" style="max-width:380px; margin:60px auto 0;">
+      <h5 style="font-weight:700;">Panel maestro</h5>
+      <div class="input-field">
+        <input type="password" id="pin" autocomplete="off">
+        <label for="pin">PIN maestro</label>
+      </div>
+      <button class="btn" style="width:100%; background:#1B2A5C;" onclick="entrar()">Entrar</button>
+      <p id="msgLogin" style="color:#c62828; font-weight:600;"></p>
+    </div>
+
+    <div id="vistaPanel" style="display:none;">
+      <div class="barra-sup">
+        <h5 style="margin:0; font-weight:700;">Panel maestro</h5>
+        <div>
+          <button class="btn-flat" onclick="actualizarTodo()"><i class="material-icons"
+              style="font-size:20px;">refresh</i>Actualizar</button>
+          <button class="btn-flat" onclick="salir()"><i class="material-icons"
+              style="font-size:20px;">exit_to_app</i>Salir</button>
+        </div>
+      </div>
+
+      <div class="pestanas">
+        <button class="pestana activa" id="tab-negocios" onclick="cambiarSeccion('negocios')">Negocios</button>
+        <button class="pestana" id="tab-mensajes" onclick="cambiarSeccion('mensajes')">Mensajes</button>
+        <button class="pestana" id="tab-novedades" onclick="cambiarSeccion('novedades')">Novedades</button>
+        <button class="pestana" id="tab-errores" onclick="cambiarSeccion('errores')">Errores</button>
+        <button class="pestana" id="tab-contenido" onclick="cambiarSeccion('contenido')">Ayuda</button>
+        <button class="pestana" id="tab-ajustes" onclick="cambiarSeccion('ajustes')">Ajustes</button>
+      </div>
+      <p id="msg"></p>
+
+      <!-- NEGOCIOS -->
+      <div class="seccion activa" id="sec-negocios">
+        <div class="resumen">
+          <div class="tarjeta"><b id="resNegocios">0</b><span>Negocios</span></div>
+          <div class="tarjeta"><b id="resCitas">0</b><span>Citas</span></div>
+          <div class="tarjeta"><b id="resRegistros">0</b><span>Registros 24 h</span></div>
+        </div>
+        <div class="tarjeta">
+          <input type="text" id="buscar" class="campo" style="margin:0;"
+            placeholder="Buscar por nombre, correo o enlace" oninput="pintar()">
+        </div>
+        <div id="lista"></div>
+      </div>
+
+      <!-- MENSAJES -->
+      <div class="seccion" id="sec-mensajes">
+        <div class="pestanas">
+          <button class="pestana activa" id="f-abiertos" onclick="filtrarCasos('abiertos')">Abiertos</button>
+          <button class="pestana" id="f-cerrados" onclick="filtrarCasos('cerrados')">Cerrados</button>
+        </div>
+        <div id="listaMensajes"></div>
+      </div>
+
+      <!-- NOVEDADES -->
+      <div class="seccion" id="sec-novedades">
+        <p class="meta">Avisos que los negocios ven con el icono de la campana. Les sale un puntito cuando hay uno que
+          no han leído (se muestran las últimas 5).</p>
+        <div id="listaNovedades"></div>
+      </div>
+
+      <!-- ERRORES -->
+      <div class="seccion" id="sec-errores">
+        <div class="tarjeta" style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="meta">Últimos 100 errores (se borran solos a los 30 días)</span>
+          <button class="btn-mini peligro" onclick="limpiarErrores()">Limpiar todo</button>
+        </div>
+        <div id="listaErrores"></div>
+      </div>
+
+      <!-- CONTENIDO -->
+      <div class="seccion" id="sec-contenido">
+        <h6 style="font-weight:700;">Preguntas frecuentes (lo que ven los negocios)</h6>
+        <div id="listaFaq"></div>
+        <h6 style="font-weight:700; margin-top:24px;">Respuestas rápidas (para contestar consultas)</h6>
+        <div id="listaRapidas"></div>
+      </div>
+
+      <!-- AJUSTES -->
+      <div class="seccion" id="sec-ajustes">
+        <div class="tarjeta">
+          <h6 style="font-weight:700;">Soporte</h6>
+          <label class="meta">WhatsApp de soporte (con código de país, solo números)</label>
+          <input type="text" id="cfgWa" class="campo" placeholder="50688887777">
+          <label class="meta">Horario de atención</label>
+          <input type="text" id="cfgHorario" class="campo" placeholder="Lunes a viernes, 7:00 a.m. a 6:00 p.m.">
+          <button class="btn-mini" onclick="guardarAjustes()">Guardar ajustes</button>
+        </div>
+        <div class="tarjeta">
+          <h6 style="font-weight:700;">Mensajes de WhatsApp (texto base)</h6>
+          <p class="meta">Es el texto que usan todos los negocios. Cada negocio puede agregar su propia frase extra al
+            final. Se completan solos: {nombre} {servicio} {fecha} {hora} {negocio}</p>
+          <label class="meta">Al confirmar una cita</label>
+          <textarea id="cfgWaConfirmacion" class="campo" rows="3" maxlength="400"></textarea>
+          <label class="meta">Al contactar por una solicitud pendiente</label>
+          <textarea id="cfgWaSolicitud" class="campo" rows="3" maxlength="400"></textarea>
+          <label class="meta">Al cancelar una solicitud</label>
+          <textarea id="cfgWaCancelacion" class="campo" rows="3" maxlength="400"></textarea>
+          <button class="btn-mini" onclick="guardarFrasesWa()">Guardar mensajes</button>
+          <button class="btn-mini" onclick="restaurarFrasesWa()">Restaurar originales</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+  <script>
+    let token = null;
+    let negocios = [];
+    let soporte = null;
+    let filtroCasos = 'abiertos';
+    const editando = new Set();
+    const desplegados = new Set();
+
+    try { token = sessionStorage.getItem('masterToken'); } catch (e) { }
+    if (token) mostrarPanel();
+
+    function esc(t) {
+      return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function fecha(f) { return new Date(f).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }); }
+    function aviso(texto, ok) {
+      const m = document.getElementById('msg');
+      m.style.color = ok ? '#2e7d32' : '#c62828';
+      m.textContent = texto;
+    }
+
+    async function llamar(fn, cuerpo) {
+      const r = await fetch('/.netlify/functions/' + fn, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify(cuerpo)
+      });
+      if (r.status === 401) { salir(); return { ok: false, error: 'Sesión expirada' }; }
+      return r.json();
+    }
+    async function pedir(fn) {
+      const r = await fetch('/.netlify/functions/' + fn, { headers: { Authorization: 'Bearer ' + token } });
+      if (r.status === 401) { salir(); return { ok: false, error: 'Sesión expirada' }; }
+      return r.json();
+    }
+
+    async function entrar() {
+      const pin = document.getElementById('pin').value;
+      const msg = document.getElementById('msgLogin');
+      msg.textContent = '';
+      try {
+        const r = await fetch('/.netlify/functions/master-login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin })
+        });
+        const d = await r.json();
+        if (!d.ok) { msg.textContent = d.error; return; }
+        token = d.token;
+        try { sessionStorage.setItem('masterToken', token); } catch (e) { }
+        document.getElementById('pin').value = '';
+        mostrarPanel();
+      } catch (e) { msg.textContent = 'Error de conexión.'; }
+    }
+
+    function salir() {
+      token = null;
+      try { sessionStorage.removeItem('masterToken'); } catch (e) { }
+      location.reload();
+    }
+
+    function mostrarPanel() {
+      document.getElementById('vistaLogin').style.display = 'none';
+      document.getElementById('vistaPanel').style.display = 'block';
+      cargar();
+      cargarSoporte();
+    }
+
+    async function actualizarTodo() {
+      aviso('Actualizando…', true);
+      await Promise.all([cargar(), cargarSoporte()]);
+      aviso('Actualizado a las ' + new Date().toLocaleTimeString('es-ES'), true);
+    }
+    setInterval(() => { if (token) cargarSoporte(true); }, 60000);
+
+    function cambiarSeccion(nombre) {
+      document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activa'));
+      document.querySelectorAll('.pestanas > .pestana[id^="tab-"]').forEach(p => p.classList.remove('activa'));
+      document.getElementById('sec-' + nombre).classList.add('activa');
+      document.getElementById('tab-' + nombre).classList.add('activa');
+    }
+
+    /* ---------- NEGOCIOS ---------- */
+    async function cargar() {
+      const d = await pedir('master-negocios');
+      if (!d.ok) { aviso(d.error, false); return; }
+      negocios = d.negocios;
+      document.getElementById('resNegocios').textContent = d.resumen.total_negocios;
+      document.getElementById('resCitas').textContent = d.resumen.total_citas;
+      document.getElementById('resRegistros').textContent = d.resumen.registros_24h;
+      pintar();
+    }
+
+    function pintar() {
+      const q = (document.getElementById('buscar').value || '').toLowerCase().trim();
+      const lista = negocios.filter(n => !q || `${n.nombre} ${n.correo} ${n.slug}`.toLowerCase().includes(q));
+      document.getElementById('lista').innerHTML = lista.map(n => `
+      <div class="tarjeta">
+        <div class="fila-neg">
+          <div>
+            <h6>${esc(n.nombre)}
+              ${n.suspendido ? '<span class="etq rojo">Suspendido</span>' : ''}
+              ${n.pin_bloqueado ? '<span class="etq naranja">PIN bloqueado</span>' : ''}
+            </h6>
+            <div class="meta">${esc(n.correo || 'sin correo')} · /${esc(n.slug)}</div>
+            <div class="meta">${n.total_citas} cita(s) · creado ${new Date(n.creado_en).toLocaleDateString('es-ES')}</div>
+          </div>
+          <div class="acciones">
+            ${n.pin_bloqueado ? `<button onclick="accion(${n.id}, 'desbloquear')">Desbloquear PIN</button>` : ''}
+            <button onclick="accion(${n.id}, 'resetear-pin')">Resetear PIN</button>
+            ${n.suspendido
+          ? `<button onclick="accion(${n.id}, 'reactivar')">Reactivar</button>`
+          : `<button class="peligro" onclick="accion(${n.id}, 'suspender')">Suspender</button>`}
+          </div>
+        </div>
+      </div>`).join('') || '<p class="grey-text center-align">Sin resultados.</p>';
+    }
+
+    async function accion(id, tipo) {
+      const n = negocios.find(x => x.id === id);
+      const textos = {
+        'desbloquear': 'Desbloquear el PIN',
+        'resetear-pin': 'Resetear el PIN (se generará uno temporal)',
+        'suspender': 'Suspender',
+        'reactivar': 'Reactivar'
+      };
+      if (!confirm(`${textos[tipo]} de "${n.nombre}"?`)) return;
+      const d = await llamar('master-accion', { accion: tipo, negocio_id: id });
+      if (!d.ok) { aviso(d.error, false); return; }
+      aviso('Listo: ' + textos[tipo] + ' — ' + d.nombre, true);
+      if (d.pin_temporal) {
+        alert(`PIN temporal de "${d.nombre}": ${d.pin_temporal}\n\nCópialo ahora: no se vuelve a mostrar. El dueño debe entrar con él y cambiarlo en Configuración.`);
+      }
+      cargar();
+    }
+
+    /* ---------- SOPORTE ---------- */
+    async function cargarSoporte(suave) {
+      const d = await pedir('master-soporte');
+      if (!d.ok) { if (!suave) aviso(d.error, false); return; }
+      soporte = d;
+
+      const nuevos = d.casos.filter(c => c.estado === 'abierto' && c.pendiente_master).length;
+      document.getElementById('tab-mensajes').textContent = 'Mensajes' + (nuevos ? ` (${nuevos})` : '');
+      document.getElementById('tab-errores').textContent = 'Errores' + (d.errores.length ? ` (${d.errores.length})` : '');
+
+      const escribiendo = [...document.querySelectorAll('textarea.resp-caso')].some(t => t.value.trim());
+      if (!(suave && escribiendo)) pintarMensajes();
+      pintarErrores();
+      if (!(suave && editando.size)) pintarContenido();
+      if (!suave) {
+        document.getElementById('cfgWa').value = d.config.soporte_whatsapp || '';
+        document.getElementById('cfgHorario').value = d.config.soporte_horario || '';
+        document.getElementById('cfgWaConfirmacion').value = d.config.wa_base_confirmacion || '';
+        document.getElementById('cfgWaSolicitud').value = d.config.wa_base_solicitud || '';
+        document.getElementById('cfgWaCancelacion').value = d.config.wa_base_cancelacion || '';
+      }
+    }
+
+    async function accionSoporte(cuerpo, okMsg) {
+      const d = await llamar('master-soporte', cuerpo);
+      if (!d.ok) {
+        aviso(d.error, false);
+        if (window.M) M.toast({ html: esc(d.error) });
+        return false;
+      }
+      aviso(okMsg, true);
+      await cargarSoporte();
+      return true;
+    }
+
+    /* Casos (conversaciones) */
+    function filtrarCasos(f) {
+      filtroCasos = f;
+      document.getElementById('f-abiertos').classList.toggle('activa', f === 'abiertos');
+      document.getElementById('f-cerrados').classList.toggle('activa', f === 'cerrados');
+      pintarMensajes();
+    }
+
+    function alternarDespliegue(clave) {
+      desplegados.has(clave) ? desplegados.delete(clave) : desplegados.add(clave);
+      pintarMensajes();
+    }
+
+    function pintarHilo(c) {
+      return c.mensajes.map(m => `
+      <div class="burbuja ${m.autor}">${esc(m.texto)}
+        <small>${m.autor === 'master' ? 'Tú' : esc(c.negocio || 'Negocio')} · ${fecha(m.creado_en)}</small>
+      </div>`).join('');
+    }
+
+    function pintarCasoAbierto(c) {
+      const wa = String(c.whatsapp || '').replace(/\D/g, '');
+      return `
+      <div style="border-top:1px solid #e0e0e0; margin-top:10px; padding-top:8px;">
+        <div class="meta">${esc(c.correo || '')} · iniciado ${fecha(c.creado_en)}</div>
+        <div>${pintarHilo(c)}</div>
+        <select class="browser-default campo" onchange="insertarRapida(${c.id}, this)">
+          <option value="">Insertar respuesta rápida…</option>
+          ${soporte.rapidas.map(r => `<option value="${r.id}">${esc(r.titulo)}</option>`).join('')}
+        </select>
+        <textarea id="resp-${c.id}" class="campo resp-caso" rows="3" placeholder="Escribe tu respuesta"></textarea>
+        <div class="acciones">
+          <button onclick="responderCaso(${c.id})"><i class="material-icons" style="font-size:16px;">send</i>Responder</button>
+          <button onclick="generarPinTemporal(${c.id})">Generar PIN temporal</button>
+          ${wa ? `<button onclick="abrirWa('${wa}', ${c.id})">Abrir WhatsApp</button>` : ''}
+          <button class="peligro" onclick="cerrarCaso(${c.id})">Cerrar caso</button>
+        </div>
+      </div>`;
+    }
+
+    function pintarCasoCerrado(c) {
+      const clave = 'c-' + c.id;
+      const abierto = desplegados.has(clave);
+      const otroAbierto = soporte.casos.some(x => x.negocio_id === c.negocio_id && x.estado === 'abierto');
+      return `
+      <div style="border-top:1px solid #e0e0e0; margin-top:8px; padding-top:8px;">
+        <div class="fila-neg" style="cursor:pointer;" onclick="alternarDespliegue('${clave}')">
+          <div>
+            <b>${esc(c.asunto)}</b>
+            <span class="etq verde">Cerrado${c.cerrado_por === 'negocio' ? ' por el cliente' : ''}</span>
+            <div class="meta">${fecha(c.creado_en)}</div>
+          </div>
+          <i class="material-icons">${abierto ? 'expand_less' : 'expand_more'}</i>
+        </div>
+        ${abierto ? `
+          <div>${pintarHilo(c)}</div>
+          <div class="acciones">${otroAbierto
+            ? '<span class="meta">Este negocio ya tiene un caso abierto. Ciérralo para poder reabrir este.</span>'
+            : `<button onclick="reabrirCaso(${c.id})">Reabrir</button>`}</div>` : ''}
+      </div>`;
+    }
+
+    function pintarMensajes() {
+      const estado = filtroCasos === 'abiertos' ? 'abierto' : 'cerrado';
+
+      const grupos = new Map();
+      soporte.casos.filter(c => c.estado === estado).forEach(c => {
+        const k = c.negocio_id || ('x' + c.id);
+        if (!grupos.has(k)) grupos.set(k, { k, nombre: c.negocio || 'negocio eliminado', casos: [] });
+        grupos.get(k).casos.push(c);
+      });
+
+      const ultima = g => Math.max(...g.casos.flatMap(c => c.mensajes.map(m => new Date(m.creado_en).getTime())), 0);
+      const lista = [...grupos.values()].sort((a, b) => {
+        const pa = a.casos.some(c => c.pendiente_master) ? 1 : 0;
+        const pb = b.casos.some(c => c.pendiente_master) ? 1 : 0;
+        return (pb - pa) || (ultima(b) - ultima(a));
+      });
+
+      document.getElementById('listaMensajes').innerHTML = lista.map(g => {
+        const clave = 'n-' + estado + '-' + g.k;
+        const abierto = desplegados.has(clave);
+        const nuevo = estado === 'abierto' && g.casos.some(c => c.pendiente_master);
+        const resumen = estado === 'abierto'
+          ? esc(g.casos[0].asunto)
+          : `${g.casos.length} caso${g.casos.length === 1 ? '' : 's'} cerrado${g.casos.length === 1 ? '' : 's'}`;
+        const cuerpo = !abierto ? '' : g.casos
+          .sort((a, b) => b.id - a.id)
+          .map(c => estado === 'abierto' ? pintarCasoAbierto(c) : pintarCasoCerrado(c)).join('');
+        return `
+      <div class="tarjeta">
+        <div class="fila-neg" style="cursor:pointer;" onclick="alternarDespliegue('${clave}')">
+          <div>
+            <h6>${esc(g.nombre)}${nuevo ? '<span class="etq azul">Nuevo mensaje</span>' : ''}</h6>
+            <div class="meta">${resumen}</div>
+          </div>
+          <i class="material-icons">${abierto ? 'expand_less' : 'expand_more'}</i>
+        </div>
+        ${cuerpo}
+      </div>`;
+      }).join('') || `<p class="grey-text center-align">No hay casos ${filtroCasos === 'abiertos' ? 'abiertos' : 'cerrados'}.</p>`;
+    }
+
+    function insertarRapida(casoId, sel) {
+      const r = soporte.rapidas.find(x => String(x.id) === sel.value);
+      sel.value = '';
+      if (!r) return;
+      if (/\{PIN\}/.test(r.texto)) { generarPinTemporal(casoId); return; }
+      document.getElementById('resp-' + casoId).value = r.texto;
+    }
+
+    async function generarPinTemporal(casoId) {
+      const caso = soporte.casos.find(c => c.id === casoId);
+      if (!caso || !caso.negocio_id) return;
+      if (!confirm(`Se reemplazará el PIN de "${caso.negocio}" por uno temporal. ¿Continuar?`)) return;
+      const d = await llamar('master-accion', { accion: 'resetear-pin', negocio_id: caso.negocio_id });
+      if (!d.ok) { aviso(d.error, false); return; }
+      const plantilla = soporte.rapidas.find(r => /\{PIN\}/.test(r.texto));
+      const base = plantilla ? plantilla.texto : 'Te generamos un PIN temporal: {PIN}. Entra con él y cámbialo en Configuración, sección PIN.';
+      document.getElementById('resp-' + casoId).value = base.replace(/\{PIN\}/g, d.pin_temporal);
+      aviso('PIN temporal generado. Revisa el texto y toca Responder.', true);
+    }
+
+    function abrirWa(numero, casoId) {
+      const texto = document.getElementById('resp-' + casoId).value;
+      window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    }
+
+    async function responderCaso(id) {
+      const texto = document.getElementById('resp-' + id).value.trim();
+      if (!texto) { aviso('Escribe una respuesta primero.', false); return; }
+      await accionSoporte({ accion: 'caso-responder', id, texto }, 'Respuesta enviada');
+    }
+    async function cerrarCaso(id) {
+      if (!confirm('¿Cerrar este caso? Si el cliente vuelve a escribir en él, se reabre.')) return;
+      await accionSoporte({ accion: 'caso-cerrar', id }, 'Caso cerrado');
+    }
+    async function reabrirCaso(id) {
+      await accionSoporte({ accion: 'caso-reabrir', id }, 'Caso reabierto');
+    }
+
+    /* Errores */
+    function pintarErrores() {
+      document.getElementById('listaErrores').innerHTML = soporte.errores.map(e => `
+      <div class="tarjeta">
+        <div class="meta">${fecha(e.creado_en)} · ${esc(e.negocio || 'sin sesión')} · ${esc(e.origen)}</div>
+        <div><b>${esc(e.mensaje)}</b></div>
+        ${e.detalle ? `<details><summary class="meta">Detalle</summary><div class="detalle-error">${esc(e.detalle)}</div></details>` : ''}
+      </div>`).join('') || '<p class="grey-text center-align">Sin errores registrados.</p>';
+    }
+    async function limpiarErrores() {
+      if (!confirm('¿Borrar todos los errores registrados?')) return;
+      await accionSoporte({ accion: 'errores-limpiar' }, 'Errores borrados');
+    }
+
+    /* Contenido: FAQ y respuestas rápidas (con modo editar) */
+    function editar(k) { editando.add(k); pintarContenido(); }
+    function cancelarEdicion(k) { editando.delete(k); pintarContenido(); }
+
+    function vistaFaq(f) {
+      return `<div class="tarjeta"><div class="fila-neg">
+      <div style="flex:1; min-width:200px;">
+        <b>${esc(f.pregunta)}</b>${f.activa ? '' : '<span class="etq rojo">Oculta</span>'}
+        <div class="meta cuerpo-msg">${esc(f.respuesta)}</div>
+      </div>
+      <div class="acciones"><button onclick="editar('f-${f.id}')"><i class="material-icons" style="font-size:16px;">edit</i>Editar</button></div>
+    </div></div>`;
+    }
+    function formFaq(f) {
+      const k = f.id || 'nuevo';
+      return `<div class="tarjeta">
+      <input class="campo" id="fp-${k}" value="${esc(f.pregunta)}" placeholder="Pregunta">
+      <textarea class="campo" id="fr-${k}" rows="3" placeholder="Respuesta">${esc(f.respuesta)}</textarea>
+      <input class="campo" id="fo-${k}" type="number" value="${f.orden}" style="width:90px;" title="Orden">      
+      <label><input type="checkbox" class="filled-in" id="fa-${k}" ${f.activa ? 'checked' : ''}><span>Visible para los negocios</span></label>
+      <div class="acciones">
+        <button onclick="guardarFaq(${f.id || 0})">Guardar</button>
+        <button onclick="cancelarEdicion('f-${k}')">Cancelar</button>
+        ${f.id ? `<button class="peligro" onclick="borrarFaq(${f.id})">Borrar</button>` : ''}
+      </div></div>`;
+    }
+    function vistaRapida(r) {
+      return `<div class="tarjeta"><div class="fila-neg">
+      <div style="flex:1; min-width:200px;">
+        <b>${esc(r.titulo)}</b>
+        <div class="meta cuerpo-msg">${esc(r.texto)}</div>
+      </div>
+      <div class="acciones"><button onclick="editar('r-${r.id}')"><i class="material-icons" style="font-size:16px;">edit</i>Editar</button></div>
+    </div></div>`;
+    }
+    function formRapida(r) {
+      const k = r.id || 'nuevo';
+      return `<div class="tarjeta">
+      <input class="campo" id="rt-${k}" value="${esc(r.titulo)}" placeholder="Título">
+      <textarea class="campo" id="rx-${k}" rows="3" placeholder="Texto">${esc(r.texto)}</textarea>
+      <input class="campo" id="ro-${k}" type="number" value="${r.orden}" style="width:90px;" title="Orden">
+      <div class="acciones">
+        <button onclick="guardarRapida(${r.id || 0})">Guardar</button>
+        <button onclick="cancelarEdicion('r-${k}')">Cancelar</button>
+        ${r.id ? `<button class="peligro" onclick="borrarRapida(${r.id})">Borrar</button>` : ''}
+      </div></div>`;
+    }
+    function vistaNovedad(n) {
+      return `<div class="tarjeta"><div class="fila-neg">
+      <div style="flex:1; min-width:200px;">
+        <b>${esc(n.titulo)}</b>${n.activa ? '' : '<span class="etq rojo">Oculta</span>'}
+        <div class="meta">${fecha(n.creado_en)}</div>
+        <div class="meta cuerpo-msg">${esc(n.texto)}</div>
+      </div>
+      <div class="acciones"><button onclick="editar('n-${n.id}')"><i class="material-icons" style="font-size:16px;">edit</i>Editar</button></div>
+    </div></div>`;
+    }
+    function formNovedad(n) {
+      const k = n.id || 'nuevo';
+      return `<div class="tarjeta">
+      <input class="campo" id="nt-${k}" value="${esc(n.titulo)}" placeholder="Título (ej: Nueva vista de calendario)" maxlength="80">
+      <textarea class="campo" id="nx-${k}" rows="3" placeholder="Texto" maxlength="600">${esc(n.texto)}</textarea>      
+      <label><input type="checkbox" class="filled-in" id="na-${k}" ${n.activa ? 'checked' : ''}><span>Visible para los negocios</span></label>
+      <div class="acciones">
+        <button onclick="guardarNovedad(${n.id || 0})">${n.id ? 'Guardar' : 'Publicar'}</button>
+        <button onclick="cancelarEdicion('n-${k}')">Cancelar</button>
+        ${n.id ? `<button class="peligro" onclick="borrarNovedad(${n.id})">Borrar</button>` : ''}
+      </div></div>`;
+    }
+    async function guardarNovedad(id) {
+      const k = id || 'nuevo';
+      const cuerpo = {
+        accion: 'novedad-guardar', id,
+        titulo: document.getElementById('nt-' + k).value,
+        texto: document.getElementById('nx-' + k).value,
+        activa: document.getElementById('na-' + k).checked
+      };
+      editando.delete('n-' + k);
+      if (!(await accionSoporte(cuerpo, 'Novedad guardada'))) { editando.add('n-' + k); pintarContenido(); }
+    }
+    async function borrarNovedad(id) {
+      if (!confirm('¿Borrar esta novedad?')) return;
+      editando.delete('n-' + id);
+      await accionSoporte({ accion: 'novedad-borrar', id }, 'Novedad borrada');
+    }
+
+    function pintarContenido() {
+      const nuevaNovedad = editando.has('n-nuevo')
+        ? formNovedad({ id: 0, titulo: '', texto: '', activa: true })
+        : `<button class="btn-mini" onclick="editar('n-nuevo')">+ Publicar novedad</button>`;
+      document.getElementById('listaNovedades').innerHTML =
+        soporte.novedades.map(n => editando.has('n-' + n.id) ? formNovedad(n) : vistaNovedad(n)).join('') + nuevaNovedad;
+      const nuevaFaq = editando.has('f-nuevo')
+        ? formFaq({ id: 0, pregunta: '', respuesta: '', orden: soporte.faq.length + 1, activa: true })
+        : `<button class="btn-mini" onclick="editar('f-nuevo')">+ Agregar pregunta</button>`;
+      document.getElementById('listaFaq').innerHTML =
+        soporte.faq.map(f => editando.has('f-' + f.id) ? formFaq(f) : vistaFaq(f)).join('') + nuevaFaq;
+
+      const nuevaRapida = editando.has('r-nuevo')
+        ? formRapida({ id: 0, titulo: '', texto: '', orden: soporte.rapidas.length + 1 })
+        : `<button class="btn-mini" onclick="editar('r-nuevo')">+ Agregar respuesta rápida</button>`;
+      document.getElementById('listaRapidas').innerHTML =
+        soporte.rapidas.map(r => editando.has('r-' + r.id) ? formRapida(r) : vistaRapida(r)).join('') + nuevaRapida;
+    }
+
+    async function guardarFaq(id) {
+      const k = id || 'nuevo';
+      const cuerpo = {
+        accion: 'faq-guardar', id,
+        pregunta: document.getElementById('fp-' + k).value,
+        respuesta: document.getElementById('fr-' + k).value,
+        orden: document.getElementById('fo-' + k).value,
+        activa: document.getElementById('fa-' + k).checked
+      };
+      editando.delete('f-' + k);
+      if (!(await accionSoporte(cuerpo, 'Pregunta guardada'))) { editando.add('f-' + k); pintarContenido(); }
+    }
+    async function borrarFaq(id) {
+      if (!confirm('¿Borrar esta pregunta?')) return;
+      editando.delete('f-' + id);
+      await accionSoporte({ accion: 'faq-borrar', id }, 'Pregunta borrada');
+    }
+    async function guardarRapida(id) {
+      const k = id || 'nuevo';
+      const cuerpo = {
+        accion: 'rapida-guardar', id,
+        titulo: document.getElementById('rt-' + k).value,
+        texto: document.getElementById('rx-' + k).value,
+        orden: document.getElementById('ro-' + k).value
+      };
+      editando.delete('r-' + k);
+      if (!(await accionSoporte(cuerpo, 'Respuesta rápida guardada'))) { editando.add('r-' + k); pintarContenido(); }
+    }
+    async function borrarRapida(id) {
+      if (!confirm('¿Borrar esta respuesta rápida?')) return;
+      editando.delete('r-' + id);
+      await accionSoporte({ accion: 'rapida-borrar', id }, 'Respuesta rápida borrada');
+    }
+
+    /* Ajustes */
+    function guardarAjustes() {
+      accionSoporte({
+        accion: 'config-guardar',
+        whatsapp: document.getElementById('cfgWa').value,
+        horario: document.getElementById('cfgHorario').value
+      }, 'Ajustes guardados');
+    }
+
+    const FRASES_WA_ORIGINALES = {
+      confirmacion: 'Hola {nombre}, te escribo para confirmar tu cita de {servicio} el {fecha} a las {hora}.',
+      solicitud: 'Hola {nombre}, vi tu solicitud de cita para {servicio} el {fecha} a las {hora}.',
+      cancelacion: 'Hola {nombre}, tu solicitud de cita para {servicio} el {fecha} a las {hora} fue cancelada.'
+    };
+    function restaurarFrasesWa() {
+      document.getElementById('cfgWaConfirmacion').value = FRASES_WA_ORIGINALES.confirmacion;
+      document.getElementById('cfgWaSolicitud').value = FRASES_WA_ORIGINALES.solicitud;
+      document.getElementById('cfgWaCancelacion').value = FRASES_WA_ORIGINALES.cancelacion;
+      aviso('Texto original cargado. Toca "Guardar mensajes" para aplicarlo.', true);
+    }
+    function guardarFrasesWa() {
+      accionSoporte({
+        accion: 'frases-guardar',
+        confirmacion: document.getElementById('cfgWaConfirmacion').value,
+        solicitud: document.getElementById('cfgWaSolicitud').value,
+        cancelacion: document.getElementById('cfgWaCancelacion').value
+      }, 'Mensajes guardados');
+    }
+
+    document.getElementById('pin').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+  </script>
+</body>
+
+</html>

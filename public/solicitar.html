@@ -81,6 +81,11 @@
         <label for="nombre">Tu nombre completo</label>
       </div>
 
+      <div class="input-field">
+        <input type="tel" id="telefono" placeholder="Ej: 18091234567" pattern="[\d\s\+\-\(\)]*">
+        <label for="telefono">Tu teléfono (opcional)</label>
+      </div>
+
       <label style="color:#616161; font-weight:600; font-size:1rem;">Servicio</label>
       <div id="containerServicios" class="fila-botones">
         <em class="grey-text">Cargando servicios...</em>
@@ -108,7 +113,7 @@
 
     <div id="vistaExito" class="card-panel-app z-depth-1 pantalla-exito oculto">
       <i class="material-icons">check_circle</i>
-      <h5 class="teal-text text-darken-2" style="font-weight:bold;">¡Solicitud enviada!</h5>
+      <h5 class="teal-text" style="font-weight:bold;">¡Solicitud enviada!</h5>
       <p class="grey-text">Nos pondremos en contacto contigo para confirmar tu cita.</p>
       <button class="btn waves-effect waves-light teal" style="border-radius:10px; margin-top:10px;"
         onclick="location.reload()">
@@ -147,9 +152,10 @@
           `<div class="card-panel-app"><p class="center-align red-text">${dataCfg.error}</p></div>`;
         return;
       }
-
+      
       configNegocio = dataCfg.config;
-      document.getElementById('tituloNegocio').innerText = configNegocio.nombre;
+      document.documentElement.dataset.paleta = configNegocio.paleta || 'marino';
+      document.getElementById('tituloNegocio').innerText = configNegocio.nombre;      
 
       if (configNegocio.solicitudes_activas === false) {
         document.querySelector('.contenedor-publico').innerHTML =
@@ -223,6 +229,7 @@
 
     async function enviarSolicitud() {
       const nombre = document.getElementById('nombre').value.trim();
+      const telefono = document.getElementById('telefono').value.trim();
       const fechaStr = document.getElementById('fechaSolo').value;
       const mensajeEl = document.getElementById('mensaje');
 
@@ -237,7 +244,7 @@
         const res = await fetch('/.netlify/functions/crear-solicitud', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ negocio: NEGOCIO_SLUG, nombre, servicio: servicioSeleccionado, fechaInicio })
+          body: JSON.stringify({ negocio: NEGOCIO_SLUG, nombre, telefono, servicio: servicioSeleccionado, fechaInicio })
         });
         const data = await res.json();
         ocultarCargando();
