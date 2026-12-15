@@ -1,24 +1,26 @@
 import { sql } from "./utils/negocio.mjs";
 
+const responder = (status, cuerpo) =>
+  new Response(JSON.stringify(cuerpo), { status, headers: { "Content-Type": "application/json" } });
+
 export default async (req) => {
   try {
     const url = new URL(req.url);
     const slug = url.searchParams.get("negocio");
-    if (!slug) {
-      return new Response(JSON.stringify({ ok: false, error: "Falta el negocio" }), { status: 400, headers: { "Content-Type": "application/json" } });
-    }
+    if (!slug) return responder(400, { ok: false, error: "Falta el negocio" });
 
     const [negocio] = await sql`
-      SELECT nombre, horario_apertura, paleta, horario_cierre, dias_max_anticipacion, solicitudes_activas
+      SELECT nombre, horario_apertura, paleta, horario_cierre, dias_max_anticipacion,
+             (COALESCE(solicitudes_activas, true)
+              AND NOT COALESCE(suspendido, false)
+              AND NOT (acceso_hasta IS NOT NULL AND acceso_hasta <= now())) AS solicitudes_activas
       FROM negocios WHERE slug = ${slug}
     `;
 
-    if (!negocio) {
-      return new Response(JSON.stringify({ ok: false, error: "Negocio no encontrado" }), { status: 404, headers: { "Content-Type": "application/json" } });
-    }
-
-    return new Response(JSON.stringify({ ok: true, config: negocio }), { status: 200, headers: { "Content-Type": "application/json" } });
+    if (!negocio) return responder(404, { ok: false, error: "Negocio no encontrado" });
+    return responder(200, { ok: true, config: negocio });
   } catch (err) {
-    return new Response(JSON.stringify({ ok: false, error: err.message }), { status: 500, headers: { "Content-Type": "application/json" } });
+    console.error("get-config-publico:", err);
+    return responder(500, { ok: false, error: "No se pudo cargar la información." });
   }
 };

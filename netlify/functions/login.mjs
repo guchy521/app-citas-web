@@ -23,6 +23,8 @@ export default async (req) => {
 
     const [negocio] = await sql`
       SELECT id, admin_pin_hash, intentos_pin_fallidos, suspendido, debe_cambiar_pin,
+             acceso_hasta, (acceso_hasta IS NOT NULL AND acceso_hasta <= now()) AS vencido,
+             EXTRACT(EPOCH FROM (acceso_hasta - now()))::int AS segundos_acceso,
              CEIL(EXTRACT(EPOCH FROM (pin_bloqueado_hasta - now())) / 60)::int AS minutos_restantes,
              (pin_bloqueado_hasta IS NOT NULL AND pin_bloqueado_hasta > now()) AS bloqueado
       FROM negocios WHERE slug = ${slug}
@@ -63,10 +65,20 @@ export default async (req) => {
       return responder(401, { ok: false, error: `PIN incorrecto. Te quedan ${quedan} intento(s).` });
     }
 
-    await sql`UPDATE negocios SET intentos_pin_fallidos = 0, pin_bloqueado_hasta = NULL WHERE id = ${negocio.id}`;
+    if (negocio.intentos_pin_fallidos > 0 || negocio.minutos_restantes !== null) {
+      await sql`UPDATE negocios SET intentos_pin_fallidos = 0, pin_bloqueado_hasta = NULL WHERE id = ${negocio.id}`;
+    }
 
-    const token = jwt.sign({ negocio_id: negocio.id }, process.env.JWT_SECRET, { expiresIn: "6h" });    
-    return responder(200, { ok: true, token, debe_cambiar_pin: negocio.debe_cambiar_pin });
+    if (negocio.vencido) {
+      return responder(403, { ok: false, error: "Tu acceso venció. Escríbenos para renovarlo." });
+    }
+
+    const SEIS_HORAS = 6 * 3600;
+    const duracion = negocio.segundos_acceso === null
+      ? SEIS_HORAS
+      : Math.max(1, Math.min(SEIS_HORAS, negocio.segundos_acceso));
+    const token = jwt.sign({ negocio_id: negocio.id }, process.env.JWT_SECRET, { expiresIn: duracion });
+    return responder(200, { ok: true, token, debe_cambiar_pin: negocio.debe_cambiar_pin, acceso_hasta: negocio.acceso_hasta });
   } catch (err) {
     return responder(500, { ok: false, error: err.message });
   }

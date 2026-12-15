@@ -53,9 +53,7 @@
         Ingresar <i class="material-icons right">login</i>
       </button>
       <p id="errorLogin" style="color:#c62828; text-align:center; margin-top:12px; font-size:0.9rem;"></p>
-      <p class="center-align grey-text" style="margin-top:16px; font-size:0.9rem;">
-        ¿No tienes cuenta? <a href="/registrar.html" class="teal-text" style="font-weight:600;">Regístrate aquí</a>
-      </p>
+      <p class="center-align grey-text" style="margin-top:16px; font-size:0.9rem;">El acceso es por invitación.</p>
     </div>
   </div>
 
@@ -199,7 +197,7 @@
         <div id="subvistaLista">
           <div class="input-field white z-depth-1" style="border-radius:10px; padding:0 12px; margin-top:12px;">
             <i class="material-icons prefix" style="font-size:1.6rem; margin-top:8px;">search</i>
-            <input type="text" id="buscarCita" oninput="renderizarListaCitas()"
+            <input type="text" id="buscarCita" onkeydown="if(event.key==='Enter')buscarEnLista()"
               placeholder="Buscar cliente, servicio o fecha...">
           </div>
 
@@ -223,6 +221,11 @@
               <span>Este Mes</span>
             </label>
           </div>
+
+          <button type="button" class="btn teal waves-effect waves-light"
+            style="width:100%; border-radius:10px; margin-top:10px;" onclick="buscarEnLista()">
+            <i class="material-icons left">search</i>Buscar
+          </button>
 
           <div id="containerListaCitas" class="row" style="margin-top:10px;"></div>
         </div>
@@ -599,16 +602,18 @@
       <h6 style="font-weight:700;">Preguntas frecuentes</h6>
       <div id="ayudaFaq"></div>
 
-      <div id="ayudaNueva">
-        <h6 style="font-weight:700; margin-top:18px;">Nueva consulta</h6>
-        <input type="text" id="ayudaAsunto" class="browser-default campo-ayuda" placeholder="Asunto" maxlength="80">
-        <textarea id="ayudaMensaje" class="browser-default campo-ayuda" rows="4" placeholder="Cuéntanos qué necesitas"
-          maxlength="1000"></textarea>
-        <button id="btnEnviarAyuda" class="btn teal" style="width:100%; border-radius:10px;"
-          onclick="enviarMensajeSoporte()">Enviar consulta</button>
+      <div id="ayudaCasosBloque" style="display:none;">
+        <div id="ayudaNueva">
+          <h6 style="font-weight:700; margin-top:18px;">Nueva consulta</h6>
+          <input type="text" id="ayudaAsunto" class="browser-default campo-ayuda" placeholder="Asunto" maxlength="80">
+          <textarea id="ayudaMensaje" class="browser-default campo-ayuda" rows="4" placeholder="Cuéntanos qué necesitas"
+            maxlength="1000"></textarea>
+          <button id="btnEnviarAyuda" class="btn teal" style="width:100%; border-radius:10px;"
+            onclick="enviarMensajeSoporte()">Enviar consulta</button>
+        </div>
+        <h6 style="font-weight:700; margin-top:18px;">Tus consultas</h6>
+        <div id="ayudaCasos"></div>
       </div>
-      <h6 style="font-weight:700; margin-top:18px;">Tus consultas</h6>
-      <div id="ayudaCasos"></div>
     </div>
   </div>
 
@@ -640,6 +645,7 @@
     let estadoPagoSeleccionado = 'Pendiente';
 
     document.addEventListener('DOMContentLoaded', function () {
+      reiniciarLista();
       const usuarioUrl = new URLSearchParams(location.search).get('usuario');
       if (usuarioUrl) {
         document.getElementById('inSlug').value = usuarioUrl.trim().slice(0, 60);
@@ -680,6 +686,11 @@
           setTimeout(() => M.toast({ html: 'Tu PIN es temporal. Ve a Configuración, sección PIN, y cámbialo ahora.', classes: 'orange', displayLength: 12000 }), 1500);
         }
 
+        if (data.acceso_hasta) {
+          const dias = Math.ceil((new Date(data.acceso_hasta) - Date.now()) / 86400000);
+          if (dias <= 5) setTimeout(() => M.toast({ html: `Tu acceso vence en ${dias} día(s). Escríbenos para renovarlo.`, classes: 'orange', displayLength: 10000 }), 3000);
+        }
+
         token = data.token;
         slugActual = slug;
         document.getElementById('linkPublicoTexto').innerText =
@@ -700,6 +711,7 @@
       citasGlobal = [];
       serviciosGlobal = [];
       solicitudesGlobal = [];
+      reiniciarLista();
 
       aplicarPaleta('marino') // vuelve al color por defecto
       aplicarIconoNegocio('spa');
@@ -708,6 +720,7 @@
       document.getElementById('guiaInicio').classList.add('oculto');
       document.getElementById('vistaLogin').classList.remove('oculto');
       document.getElementById('inPin').value = '';
+      SOPORTE_POR_CASOS = false;
     }
 
     function authHeaders(extra) {
@@ -1231,17 +1244,33 @@
       if (actual.checked) {
         checks.forEach(id => { if (id !== idSeleccionado) document.getElementById(id).checked = false; });
       }
+    }
+
+    let criteriosLista = null;
+
+    function buscarEnLista() {
+      criteriosLista = {
+        checkInactivas: document.getElementById('checkInactivas').checked,
+        checkHoy: document.getElementById('checkHoy').checked,
+        checkSemana: document.getElementById('checkSemana').checked,
+        checkMes: document.getElementById('checkMes').checked,
+        termino: (document.getElementById('buscarCita').value || '').toLowerCase().trim()
+      };
       renderizarListaCitas();
     }
 
-    function renderizarListaCitas() {
-      const cont = document.getElementById('containerListaCitas');
+    function reiniciarLista() {
+      criteriosLista = null;
+      ['checkInactivas', 'checkHoy', 'checkSemana', 'checkMes'].forEach(id => { document.getElementById(id).checked = false; });
+      document.getElementById('buscarCita').value = '';
+      document.getElementById('containerListaCitas').innerHTML =
+        '<div class="col s12"><p class="grey-text center-align">Elige un filtro o escribe un nombre y pulsa Buscar. Sin filtros verás las próximas citas.</p></div>';
+    }
 
-      const checkInactivas = document.getElementById('checkInactivas').checked;
-      const checkHoy = document.getElementById('checkHoy').checked;
-      const checkSemana = document.getElementById('checkSemana').checked;
-      const checkMes = document.getElementById('checkMes').checked;
-      const termino = (document.getElementById('buscarCita').value || '').toLowerCase().trim();
+    function renderizarListaCitas() {
+      if (!criteriosLista) return;
+      const cont = document.getElementById('containerListaCitas');
+      const { checkInactivas, checkHoy, checkSemana, checkMes, termino } = criteriosLista;
 
       const ahora = new Date();
       const mostrarCobro = contabilidadActiva();
@@ -2231,6 +2260,10 @@
         const data = await res.json();
         if (!data.ok) return;
         frasesBase = { ...FRASES_DEFECTO, ...data.frases };
+        SOPORTE_POR_CASOS = !!data.soporte_casos;
+        const bloqueCasos = document.getElementById("ayudaCasosBloque");
+        if (bloqueCasos) { bloqueCasos.hidden = !SOPORTE_POR_CASOS; bloqueCasos.style.display = SOPORTE_POR_CASOS ? "" : "none"; }
+        if (SOPORTE_POR_CASOS) revisarAyudaPendiente();
         novedadesApp = data.novedades || [];
         const maxId = novedadesApp.reduce((m, n) => Math.max(m, n.id), 0);
         const punto = document.getElementById('puntoNovedades');
@@ -2419,10 +2452,12 @@
     function conSaltos(t) { return escAyuda(t).replace(/\n/g, '<br>'); }
     function fechaCorta(f) { return new Date(f).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }); }
 
+    let SOPORTE_POR_CASOS = false; // true reactiva las consultas dentro de la app
+
     let casosAbiertosAyuda = new Set();
 
     async function abrirAyuda() {
-      document.getElementById('modalAyuda').classList.add('activo');    
+      document.getElementById('modalAyuda').classList.add('activo');
       await cargarAyuda();
     }
     function cerrarAyuda() {
@@ -2449,7 +2484,9 @@
           `<details class="faq-item"><summary>${escAyuda(f.pregunta)}</summary><p>${conSaltos(f.respuesta)}</p></details>`
         ).join('') || '<p class="grey-text">Pronto agregaremos respuestas.</p>';
 
-        pintarCasosAyuda(d.casos);
+        document.getElementById('ayudaCasosBloque').style.display = SOPORTE_POR_CASOS ? '' : 'none';
+        if (SOPORTE_POR_CASOS) pintarCasosAyuda(d.casos);
+
         const punto = document.getElementById('puntoAyuda');
         if (punto) punto.style.display = 'none';
       } catch (e) {
@@ -2533,10 +2570,11 @@
     }
 
     async function revisarAyudaPendiente() {
+      if (!SOPORTE_POR_CASOS) return;
       try {
         const r = await fetch('/.netlify/functions/get-soporte?contar=1', { headers: authHeaders() });
         const d = await r.json();
-        const punto = document.getElementById('puntoAyuda');        
+        const punto = document.getElementById('puntoAyuda');
         if (punto) punto.style.display = d.ok && d.pendientes > 0 ? 'block' : 'none';
       } catch (e) { }
     }

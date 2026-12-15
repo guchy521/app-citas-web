@@ -23,16 +23,21 @@ export default async (req) => {
       return new Response(JSON.stringify({ exito: false, mensaje: "El teléfono ingresado no parece válido." }), { status: 400, headers: { "Content-Type": "application/json" } });
     }
 
-    const [fila] = await sql`SELECT id, solicitudes_activas FROM negocios WHERE slug = ${negocio}`;
-    const [servicioValido] = await sql`SELECT id FROM servicios WHERE negocio_id = ${fila.id} AND nombre = ${servicio} AND activo = true`;
-    if (!servicioValido) {
-      return new Response(JSON.stringify({ exito: false, mensaje: "El servicio seleccionado no es válido." }), { status: 400, headers: { "Content-Type": "application/json" } });
-    }
+    const [fila] = await sql`
+      SELECT id, solicitudes_activas, suspendido,
+             (acceso_hasta IS NOT NULL AND acceso_hasta <= now()) AS vencido
+      FROM negocios WHERE slug = ${negocio}
+    `;
     if (!fila) {
       return new Response(JSON.stringify({ exito: false, mensaje: "Negocio no encontrado." }), { status: 404, headers: { "Content-Type": "application/json" } });
     }
-    if (fila.solicitudes_activas === false) {
+    if (fila.solicitudes_activas === false || fila.suspendido || fila.vencido) {
       return new Response(JSON.stringify({ exito: false, mensaje: "Este negocio no está aceptando solicitudes en línea por ahora." }), { status: 403, headers: { "Content-Type": "application/json" } });
+    }
+
+    const [servicioValido] = await sql`SELECT id FROM servicios WHERE negocio_id = ${fila.id} AND nombre = ${servicio} AND activo = true`;
+    if (!servicioValido) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "El servicio seleccionado no es válido." }), { status: 400, headers: { "Content-Type": "application/json" } });
     }
 
     const partes = parsearFechaHora(fechaInicio);
@@ -47,6 +52,7 @@ export default async (req) => {
 
     return new Response(JSON.stringify({ exito: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   } catch (err) {
-    return new Response(JSON.stringify({ exito: false, mensaje: err.message }), { status: 500, headers: { "Content-Type": "application/json" } });
+    console.error("crear-solicitud:", err);
+    return new Response(JSON.stringify({ exito: false, mensaje: "No se pudo enviar la solicitud. Intenta de nuevo." }), { status: 500, headers: { "Content-Type": "application/json" } });
   }
 };

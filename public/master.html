@@ -279,16 +279,40 @@
       </div>
       <p id="msg"></p>
 
+      <div id="cajaPin" class="tarjeta" style="display:none;"></div>
+      <div id="cajaPago" class="tarjeta" style="display:none;"></div>
+
       <!-- NEGOCIOS -->
       <div class="seccion activa" id="sec-negocios">
         <div class="resumen">
           <div class="tarjeta"><b id="resNegocios">0</b><span>Negocios</span></div>
           <div class="tarjeta"><b id="resCitas">0</b><span>Citas</span></div>
-          <div class="tarjeta"><b id="resRegistros">0</b><span>Registros 24 h</span></div>
+          <div class="tarjeta"><b id="resVencidos">0</b><span>Vencidos</span></div>
         </div>
         <div class="tarjeta">
           <input type="text" id="buscar" class="campo" style="margin:0;"
             placeholder="Buscar por nombre, correo o enlace" oninput="pintar()">
+        </div>
+        <div class="tarjeta">
+          <button class="btn-mini" id="btnAbrirCrear" onclick="abrirCrear()">+ Crear negocio</button>
+          <div id="formCrear" style="display:none;">
+            <input type="text" id="crNombre" class="campo" placeholder="Nombre del negocio" maxlength="50">
+            <input type="email" id="crCorreo" class="campo" placeholder="Correo del dueño">
+            <select id="crMeses" class="browser-default campo" onchange="ajustarMontoCrear()">
+              <option value="1">1 mes</option>
+              <option value="3">3 meses</option>
+              <option value="6">6 meses</option>
+              <option value="12">12 meses</option>
+              <option value="0">Sin límite (demo o cuenta propia)</option>
+            </select>
+            <input type="number" id="crMonto" class="campo" min="0" step="0.01" value="20"
+              placeholder="Monto pagado ($)">
+            <div class="acciones">
+              <button onclick="crearNegocio()">Crear</button>
+              <button onclick="cerrarCrear()">Cancelar</button>
+            </div>
+          </div>
+          <div id="resultadoCrear" style="display:none;"></div>
         </div>
         <div id="lista"></div>
       </div>
@@ -334,7 +358,22 @@
           <input type="text" id="cfgWa" class="campo" placeholder="50688887777">
           <label class="meta">Horario de atención</label>
           <input type="text" id="cfgHorario" class="campo" placeholder="Lunes a viernes, 7:00 a.m. a 6:00 p.m.">
+          <div class="switch" style="margin:14px 0;">
+            <label>
+              Consultas dentro de la app: No
+              <input type="checkbox" id="cfgCasos">
+              <span class="lever"></span>
+              Sí
+            </label>
+          </div>
           <button class="btn-mini" onclick="guardarAjustes()">Guardar ajustes</button>
+        </div>
+        <div class="tarjeta">
+          <h6 style="font-weight:700;">Precio mensual</h6>
+          <p class="meta">Es el monto que se propone al crear un negocio o registrar un pago (meses × precio). Lo puedes
+            cambiar en cada pago.</p>
+          <input type="number" id="cfgPrecio" class="campo" min="1" step="0.01" placeholder="20">
+          <button class="btn-mini" onclick="guardarPrecio()">Guardar precio</button>
         </div>
         <div class="tarjeta">
           <h6 style="font-weight:700;">Mensajes de WhatsApp (texto base)</h6>
@@ -426,7 +465,8 @@
       await Promise.all([cargar(), cargarSoporte()]);
       aviso('Actualizado a las ' + new Date().toLocaleTimeString('es-ES'), true);
     }
-    setInterval(() => { if (token) cargarSoporte(true); }, 60000);
+
+    setInterval(() => { if (token && !document.hidden) cargarSoporte(true); }, 300000);
 
     function cambiarSeccion(nombre) {
       document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activa'));
@@ -442,7 +482,10 @@
       negocios = d.negocios;
       document.getElementById('resNegocios').textContent = d.resumen.total_negocios;
       document.getElementById('resCitas').textContent = d.resumen.total_citas;
-      document.getElementById('resRegistros').textContent = d.resumen.registros_24h;
+      document.getElementById('resVencidos').textContent = d.resumen.vencidos;
+      PRECIO_MES = d.resumen.precio_mensual || PRECIO_MES;
+      document.getElementById('cfgPrecio').value = PRECIO_MES;
+      ajustarMontoCrear();
       pintar();
     }
 
@@ -456,12 +499,16 @@
             <h6>${esc(n.nombre)}
               ${n.suspendido ? '<span class="etq rojo">Suspendido</span>' : ''}
               ${n.pin_bloqueado ? '<span class="etq naranja">PIN bloqueado</span>' : ''}
+              ${etiquetaAcceso(n)}
+              ${n.debe_cambiar_pin ? '<span class="etq azul">PIN temporal sin cambiar</span>' : ''}
             </h6>
             <div class="meta">${esc(n.correo || 'sin correo')} · /${esc(n.slug)}</div>
             <div class="meta">${n.total_citas} cita(s) · creado ${new Date(n.creado_en).toLocaleDateString('es-ES')}</div>
+            <div class="meta">${esc(textoAcceso(n))}</div>
           </div>
           <div class="acciones">
             ${n.pin_bloqueado ? `<button onclick="accion(${n.id}, 'desbloquear')">Desbloquear PIN</button>` : ''}
+            <button onclick="abrirPago(${n.id})">Registrar pago</button>
             <button onclick="accion(${n.id}, 'resetear-pin')">Resetear PIN</button>
             ${n.suspendido
           ? `<button onclick="accion(${n.id}, 'reactivar')">Reactivar</button>`
@@ -483,9 +530,138 @@
       const d = await llamar('master-accion', { accion: tipo, negocio_id: id });
       if (!d.ok) { aviso(d.error, false); return; }
       aviso('Listo: ' + textos[tipo] + ' — ' + d.nombre, true);
-      if (d.pin_temporal) {
-        alert(`PIN temporal de "${d.nombre}": ${d.pin_temporal}\n\nCópialo ahora: no se vuelve a mostrar. El dueño debe entrar con él y cambiarlo en Configuración.`);
+      if (d.pin_temporal) mostrarPinTemporal(d.nombre, d.pin_temporal, '', null);
+      cargar();
+    }
+
+    /* ---------- CREAR NEGOCIO ---------- */
+    let mensajeAcceso = '';
+
+    function abrirCrear() {
+      document.getElementById('btnAbrirCrear').style.display = 'none';
+      document.getElementById('formCrear').style.display = 'block';
+      document.getElementById('crNombre').focus();
+    }
+    function cerrarCrear() {
+      document.getElementById('formCrear').style.display = 'none';
+      document.getElementById('btnAbrirCrear').style.display = '';
+    }
+    async function crearNegocio() {
+      const nombre = document.getElementById('crNombre').value.trim();
+      const correo = document.getElementById('crCorreo').value.trim();
+      if (!nombre || !correo) { aviso('Escribe el nombre y el correo.', false); return; }
+      const meses = Number(document.getElementById('crMeses').value);
+      const monto = Number(document.getElementById('crMonto').value) || 0;
+      const d = await llamar('registrar-negocio', { nombreNegocio: nombre, correo, meses, monto });
+      if (!d.ok) { aviso(d.error, false); return; }
+
+      document.getElementById('crNombre').value = '';
+      document.getElementById('crCorreo').value = '';
+      cerrarCrear();
+
+      const enlace = `${location.origin}/index.html?usuario=${d.slug}`;
+      const hasta = d.acceso_hasta ? `\nAcceso hasta: ${new Date(d.acceso_hasta).toLocaleDateString('es-ES')}` : '';
+      mensajeAcceso = `Hola, ya está lista tu cuenta de ${d.nombre}.\nEntra aquí: ${enlace}\nUsuario: ${d.slug}\nPIN temporal: ${d.pin_temporal}${hasta}\nAl entrar, cámbialo en Configuración, sección PIN.`;
+      const r = document.getElementById('resultadoCrear');
+      r.innerHTML = `
+    <p style="font-weight:700; margin-top:12px;">Negocio creado: ${esc(d.nombre)}</p>
+    <div class="cuerpo-msg">${esc(mensajeAcceso)}</div>
+    <p class="meta">El PIN no se vuelve a mostrar. Cópialo ahora.</p>
+    <div class="acciones">
+      <button onclick="copiarAcceso()">Copiar mensaje</button>
+      <button onclick="cerrarResultado()">Listo</button>
+    </div>`;
+      r.style.display = 'block';
+      aviso('Negocio creado.', true);
+      cargar();
+    }
+    function copiarAcceso() {
+      navigator.clipboard.writeText(mensajeAcceso)
+        .then(() => aviso('Mensaje copiado.', true))
+        .catch(() => aviso('No se pudo copiar. Selecciona el texto a mano.', false));
+    }
+    function cerrarResultado() {
+      mensajeAcceso = '';
+      document.getElementById('resultadoCrear').style.display = 'none';
+    }
+
+    let PRECIO_MES = 20; // se actualiza con el precio guardado en Ajustes
+
+    function ajustarMontoCrear() {
+      const m = Number(document.getElementById('crMeses').value);
+      const campo = document.getElementById('crMonto');
+      campo.value = m * PRECIO_MES;
+      campo.style.display = m ? '' : 'none';
+    }
+
+    function etiquetaAcceso(n) {
+      if (!n.acceso_hasta) return '<span class="etq verde">Sin límite</span>';
+      if (n.vencido) return '<span class="etq rojo">Vencido</span>';
+      if (n.dias_restantes <= 5) return `<span class="etq naranja">Vence en ${n.dias_restantes} día(s)</span>`;
+      return '';
+    }
+    function textoAcceso(n) {
+      const partes = [n.acceso_hasta
+        ? 'Acceso hasta ' + new Date(n.acceso_hasta).toLocaleDateString('es-ES')
+        : 'Acceso sin límite'];
+      if (n.ultimo_pago) {
+        partes.push(`Último pago $${Number(n.ultimo_pago.monto).toFixed(2)} (${n.ultimo_pago.meses} mes/es) el ${new Date(n.ultimo_pago.creado_en).toLocaleDateString('es-ES')}`);
       }
+      return partes.join(' · ');
+    }
+
+    let pagoNegocioId = null;
+    function abrirPago(id) {
+      const n = negocios.find(x => x.id === id);
+      if (!n) return;
+      pagoNegocioId = id;
+      const caja = document.getElementById('cajaPago');
+      caja.innerHTML = `
+    <b>Registrar pago de "${esc(n.nombre)}"</b>
+    <div class="meta">${esc(textoAcceso(n))}</div>
+    <select id="pgMeses" class="browser-default campo" onchange="ajustarMontoPago()">
+      <option value="1">1 mes</option>
+      <option value="3">3 meses</option>
+      <option value="6">6 meses</option>
+      <option value="12">12 meses</option>
+    </select>
+    <input type="number" id="pgMonto" class="campo" min="0" step="0.01" value="${PRECIO_MES}" placeholder="Monto ($)">
+    <div class="meta">El tiempo de acceso lo define "meses". El monto solo se anota.</div>
+    <input type="text" id="pgNota" class="campo" maxlength="200" placeholder="Nota (opcional, ej: transferencia 123)">
+    <div class="acciones">
+      <button onclick="guardarPago()">Guardar pago</button>
+      <button onclick="cerrarPago()">Cancelar</button>
+      ${n.acceso_hasta ? `<button class="peligro" onclick="quitarLimite(${id})">Quitar límite</button>` : ''}
+    </div>`;
+      caja.style.display = 'block';
+      caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function ajustarMontoPago() {
+      document.getElementById('pgMonto').value = Number(document.getElementById('pgMeses').value) * PRECIO_MES;
+    }
+    async function guardarPago() {
+      const d = await llamar('master-accion', {
+        accion: 'registrar-pago',
+        negocio_id: pagoNegocioId,
+        meses: Number(document.getElementById('pgMeses').value),
+        monto: Number(document.getElementById('pgMonto').value),
+        nota: document.getElementById('pgNota').value
+      });
+      if (!d.ok) { aviso(d.error, false); return; }
+      cerrarPago();
+      aviso(`Pago registrado. ${d.nombre} tiene acceso hasta el ${new Date(d.acceso_hasta).toLocaleDateString('es-ES')}.`, true);
+      cargar();
+    }
+    function cerrarPago() {
+      pagoNegocioId = null;
+      document.getElementById('cajaPago').style.display = 'none';
+    }
+    async function quitarLimite(id) {
+      if (!confirm('¿Quitar el vencimiento? Esta cuenta quedará sin límite de tiempo.')) return;
+      const d = await llamar('master-accion', { accion: 'sin-limite', negocio_id: id });
+      if (!d.ok) { aviso(d.error, false); return; }
+      cerrarPago();
+      aviso('Listo: ' + d.nombre + ' quedó sin límite.', true);
       cargar();
     }
 
@@ -506,6 +682,7 @@
       if (!suave) {
         document.getElementById('cfgWa').value = d.config.soporte_whatsapp || '';
         document.getElementById('cfgHorario').value = d.config.soporte_horario || '';
+        document.getElementById("cfgCasos").checked = X.soporte_casos_activo === "true";
         document.getElementById('cfgWaConfirmacion').value = d.config.wa_base_confirmacion || '';
         document.getElementById('cfgWaSolicitud').value = d.config.wa_base_solicitud || '';
         document.getElementById('cfgWaCancelacion').value = d.config.wa_base_cancelacion || '';
@@ -635,6 +812,9 @@
       document.getElementById('resp-' + casoId).value = r.texto;
     }
 
+    const NOTA_PIN_CHAT = 'Te generamos un PIN temporal y te lo enviamos por WhatsApp. Entra con él y cámbialo en Configuración, sección PIN.';
+    let pinMensaje = '', pinNumero = '';
+
     async function generarPinTemporal(casoId) {
       const caso = soporte.casos.find(c => c.id === casoId);
       if (!caso || !caso.negocio_id) return;
@@ -642,9 +822,39 @@
       const d = await llamar('master-accion', { accion: 'resetear-pin', negocio_id: caso.negocio_id });
       if (!d.ok) { aviso(d.error, false); return; }
       const plantilla = soporte.rapidas.find(r => /\{PIN\}/.test(r.texto));
-      const base = plantilla ? plantilla.texto : 'Te generamos un PIN temporal: {PIN}. Entra con él y cámbialo en Configuración, sección PIN.';
-      document.getElementById('resp-' + casoId).value = base.replace(/\{PIN\}/g, d.pin_temporal);
-      aviso('PIN temporal generado. Revisa el texto y toca Responder.', true);
+      mostrarPinTemporal(caso.negocio, d.pin_temporal, caso.whatsapp, plantilla && plantilla.texto);
+      document.getElementById('resp-' + casoId).value = NOTA_PIN_CHAT;
+      aviso('PIN temporal generado. Envíalo por WhatsApp y toca Responder para dejar la nota en el chat.', true);
+    }
+
+    function mostrarPinTemporal(nombre, pin, numero, plantilla) {
+      const base = plantilla || 'Te generamos un PIN temporal: {PIN}. Entra con él y cámbialo en Configuración, sección PIN.';
+      pinMensaje = base.replace(/\{PIN\}/g, pin);
+      pinNumero = String(numero || '').replace(/\D/g, '');
+      const caja = document.getElementById('cajaPin');
+      caja.innerHTML = `
+    <b>PIN temporal de "${esc(nombre)}"</b>
+    <div class="cuerpo-msg">${esc(pinMensaje)}</div>
+    <p class="meta">No se vuelve a mostrar. Envíaselo por WhatsApp, no por el chat del caso.</p>
+    <div class="acciones">
+      <button onclick="copiarPin()">Copiar mensaje</button>
+      ${pinNumero ? '<button onclick="enviarPinWa()">Enviar por WhatsApp</button>' : ''}
+      <button onclick="cerrarCajaPin()">Listo</button>
+    </div>`;
+      caja.style.display = 'block';
+      caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function copiarPin() {
+      navigator.clipboard.writeText(pinMensaje)
+        .then(() => aviso('Mensaje copiado.', true))
+        .catch(() => aviso('No se pudo copiar. Selecciona el texto a mano.', false));
+    }
+    function enviarPinWa() {
+      window.open(`https://wa.me/${pinNumero}?text=${encodeURIComponent(pinMensaje)}`, '_blank', 'noopener');
+    }
+    function cerrarCajaPin() {
+      pinMensaje = ''; pinNumero = '';
+      document.getElementById('cajaPin').style.display = 'none';
     }
 
     function abrirWa(numero, casoId) {
@@ -823,7 +1033,8 @@
       accionSoporte({
         accion: 'config-guardar',
         whatsapp: document.getElementById('cfgWa').value,
-        horario: document.getElementById('cfgHorario').value
+        horario: document.getElementById('cfgHorario').value,
+        casos: document.getElementById("cfgCasos").checked
       }, 'Ajustes guardados');
     }
 
@@ -845,6 +1056,15 @@
         solicitud: document.getElementById('cfgWaSolicitud').value,
         cancelacion: document.getElementById('cfgWaCancelacion').value
       }, 'Mensajes guardados');
+    }
+
+    async function guardarPrecio() {
+      const precio = Number(document.getElementById('cfgPrecio').value);
+      const d = await llamar('master-accion', { accion: 'precio-mensual', precio });
+      if (!d.ok) { aviso(d.error, false); return; }
+      PRECIO_MES = d.precio;
+      ajustarMontoCrear();
+      aviso('Precio mensual guardado: $' + d.precio, true);
     }
 
     document.getElementById('pin').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });

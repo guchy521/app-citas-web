@@ -113,6 +113,9 @@ export default async (req) => {
         const wa = String(b.whatsapp || "").replace(/\D/g, "").slice(0, 20);
         const horario = recortar(b.horario, 120);
         if (wa.length < 8) return responder(400, { ok: false, error: "El número debe tener código de país y solo dígitos" });
+                const casos = b.casos === true ? "true" : "false";
+        await sql`INSERT INTO config_global (clave, valor) VALUES ('soporte_casos_activo', ${casos})
+                  ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor`;
         await sql`INSERT INTO config_global (clave, valor) VALUES ('soporte_whatsapp', ${wa})
                   ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor`;
         await sql`INSERT INTO config_global (clave, valor) VALUES ('soporte_horario', ${horario})

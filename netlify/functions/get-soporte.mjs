@@ -18,33 +18,40 @@ export default async (req) => {
       return responder(200, { ok: true, pendientes: total });
     }
 
-    const [config, faq, casos] = await Promise.all([
-      sql`SELECT clave, valor FROM config_global WHERE clave IN ('soporte_whatsapp', 'soporte_horario')`,
-      sql`SELECT pregunta, respuesta FROM faq WHERE activa = true ORDER BY orden, id`,
-      sql`SELECT id, asunto, estado, pendiente_negocio, creado_en, actualizado_en
-          FROM casos_soporte WHERE negocio_id = ${negocioId}
-          ORDER BY (estado = 'cerrado'), actualizado_en DESC LIMIT 30`
+    const [config, faq] = await Promise.all([
+      sql`SELECT clave, valor FROM config_global
+          WHERE clave IN ('soporte_whatsapp', 'soporte_horario', 'soporte_casos_activo')`,
+      sql`SELECT pregunta, respuesta FROM faq WHERE activa = true ORDER BY orden, id`
     ]);
     const cfg = Object.fromEntries(config.map(c => [c.clave, c.valor]));
+    const casosActivos = cfg.soporte_casos_activo === "true";
 
-    const ids = casos.map(c => c.id);
-    const msgs = ids.length
-      ? await sql`SELECT caso_id, autor, texto, creado_en FROM mensajes_caso
-                  WHERE caso_id IN ${sql(ids)} ORDER BY creado_en, id`
-      : [];
-    const porCaso = {};
-    msgs.forEach(m => { (porCaso[m.caso_id] = porCaso[m.caso_id] || []).push(m); });
-
-    await sql`UPDATE casos_soporte SET pendiente_negocio = false WHERE negocio_id = ${negocioId} AND pendiente_negocio`;
+    let casos = [];
+    if (casosActivos) {
+      const lista = await sql`
+        SELECT id, asunto, estado, pendiente_negocio, creado_en, actualizado_en
+        FROM casos_soporte WHERE negocio_id = ${negocioId}
+        ORDER BY (estado = 'cerrado'), actualizado_en DESC LIMIT 30`;
+      const ids = lista.map(c => c.id);
+      const msgs = ids.length
+        ? await sql`SELECT caso_id, autor, texto, creado_en FROM mensajes_caso
+                    WHERE caso_id IN ${sql(ids)} ORDER BY creado_en, id`
+        : [];
+      const porCaso = {};
+      msgs.forEach(m => { (porCaso[m.caso_id] = porCaso[m.caso_id] || []).push(m); });
+      await sql`UPDATE casos_soporte SET pendiente_negocio = false WHERE negocio_id = ${negocioId} AND pendiente_negocio`;
+      casos = lista.map(c => ({ ...c, mensajes: porCaso[c.id] || [] }));
+    }
 
     return responder(200, {
       ok: true,
       whatsapp: cfg.soporte_whatsapp || "",
       horario: cfg.soporte_horario || "",
       faq,
-      casos: casos.map(c => ({ ...c, mensajes: porCaso[c.id] || [] }))
+      casos
     });
   } catch (err) {
-    return responder(500, { ok: false, error: err.message });
+    console.error("get-soporte:", err);
+    return responder(500, { ok: false, error: "No se pudo cargar la ayuda." });
   }
 };
