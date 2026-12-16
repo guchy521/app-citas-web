@@ -11,7 +11,7 @@ export default async (req) => {
 
   try {
     const solicitudes = await sql`
-      SELECT id, nombre_cliente AS nombre, servicio,
+      SELECT id, nombre_cliente AS nombre, telefono, servicio,
             to_char(fecha_inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_inicio,
             fecha_registro
       FROM solicitudes

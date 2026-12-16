@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS novedades (
+  id SERIAL PRIMARY KEY,
+  titulo TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  activa BOOLEAN NOT NULL DEFAULT true,
+  creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);

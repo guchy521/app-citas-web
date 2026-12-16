@@ -9,9 +9,15 @@ export default async (req) => {
     return new Response(JSON.stringify({ exito: false, mensaje: "Sesión inválida o expirada." }), { status: 401, headers: { "Content-Type": "application/json" } });
   }
   try {
-    const { nombre, precio, duracionHoras, descripcion } = await req.json();
-    if (!nombre || !precio || !duracionHoras) {
+    const { nombre, precio, duracionHoras, descripcion } = await req.json();   
+    if (!nombre || precio === undefined || duracionHoras === undefined) {
       return new Response(JSON.stringify({ exito: false, mensaje: "Faltan campos requeridos." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }
+    if (Number(precio) < 0) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "El precio no puede ser negativo." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }
+    if (Number(duracionHoras) <= 0) {
+      return new Response(JSON.stringify({ exito: false, mensaje: "La duración debe ser mayor a 0." }), { status: 400, headers: { "Content-Type": "application/json" } });
     }
     await sql`
       INSERT INTO servicios (negocio_id, nombre, precio, duracion_horas, descripcion, activo)

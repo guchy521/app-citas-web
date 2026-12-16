@@ -19,7 +19,7 @@ export default async (req) => {
     const finDia = `${fecha}T23:59:59`;
 
     // Cruza citas YA agendadas + solicitudes pendientes, para que dos
-    // clientas no pidan el mismo horario antes de que el dueño revise.
+    // clientes no pidan el mismo horario antes de que el dueño revise.
     const citas = await sql`
   SELECT to_char(fecha_inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_inicio, tiempo_horas AS tiempo
   FROM citas
