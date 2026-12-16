@@ -10,6 +10,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <link rel="stylesheet" href="/estilos.css">
+
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#6a1b9a">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Citas">
 </head>
 
 <body>
@@ -2596,6 +2603,11 @@
       const r = e.reason;
       reportarError('frontend', (r && r.message) || r, r && r.stack);
     });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => { }));
+    }
   </script>
 </body>
 
